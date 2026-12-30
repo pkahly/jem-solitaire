@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../src/deck.js';
-import { entryCost, payout, PRACTICE_COINS, START_COINS } from '../src/economy.js';
+import { entryCost, payout, PRACTICE_COINS, SCENE_COINS, START_COINS } from '../src/economy.js';
 import { draw, isWon, play } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
-import { canEnter, enter, giveUp, layoutOf, load, newProgress, record, save } from '../src/progress.js';
+import {
+  canDoTask, canEnter, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, newProgress, nextScene, record, save,
+} from '../src/progress.js';
+import { SCENES } from '../src/scenes.js';
 import { solve } from '../src/solver.js';
 
 const rng = () => seededRng(1);
@@ -26,7 +29,7 @@ function win(progress) {
 }
 
 test('a new player starts at the first level with coins and no stars', () => {
-  assert.deepEqual(newProgress(), { level: 0, stars: 0, coins: START_COINS, game: null });
+  assert.deepEqual(newProgress(), { level: 0, stars: 0, coins: START_COINS, scene: 0, done: [], game: null });
 });
 
 test('layouts repeat after the last', () => {
@@ -56,7 +59,7 @@ test('winning earns a star, the coins and the next level', () => {
   const progress = newProgress();
   enter(progress, 1, rng());
   const game = win(progress);
-  assert.deepEqual(progress, { level: 1, stars: 1, coins: game.coins, game: null });
+  assert.deepEqual(progress, { ...newProgress(), level: 1, stars: 1, coins: game.coins });
   assert.ok(game.coins >= START_COINS - entryCost(0, 1) + payout(0, 1).total);
 });
 
@@ -69,10 +72,10 @@ test('practice is only for players who cannot pay, and is free', () => {
 });
 
 test('winning in practice earns enough to enter the level, but no star', () => {
-  const progress = { level: 40, stars: 40, coins: 0, game: null };
+  const progress = { ...newProgress(), level: 40, stars: 40, coins: 0 };
   enter(progress, 0, rng());
   win(progress);
-  assert.deepEqual(progress, { level: 40, stars: 40, coins: PRACTICE_COINS, game: null });
+  assert.deepEqual(progress, { ...newProgress(), level: 40, stars: 40, coins: PRACTICE_COINS });
   assert.ok(canEnter(progress, 1));
 });
 
@@ -80,12 +83,12 @@ test('giving up keeps the level and loses what it cost', () => {
   const progress = newProgress();
   enter(progress, 1, rng());
   giveUp(progress);
-  assert.deepEqual(progress, { level: 0, stars: 0, coins: START_COINS - entryCost(0, 1), game: null });
+  assert.deepEqual(progress, { ...newProgress(), coins: START_COINS - entryCost(0, 1) });
 });
 
 test('progress and a level under way are saved and loaded', () => {
   const store = memoryStore();
-  const progress = { level: 4, stars: 3, coins: 700, game: null };
+  const progress = { level: 4, stars: 3, coins: 700, scene: 2, done: [1, 0], game: null };
   save(progress, store);
   assert.deepEqual(load(store), progress);
   enter(progress, 1, rng());
@@ -97,7 +100,8 @@ test('progress and a level under way are saved and loaded', () => {
 
 test('missing, broken or unusable saves start a new game', () => {
   for (const content of [undefined, '', '{', 'null', '[]', '{"version":1}', '{"version":99,"level":1,"stars":1,"coins":5}',
-    '{"version":1,"level":-1,"stars":0,"coins":5}', '{"version":1,"level":1,"stars":0,"coins":"5"}']) {
+    '{"version":1,"level":-1,"stars":0,"coins":5}', '{"version":1,"level":1,"stars":0,"coins":"5"}',
+    '{"version":1,"level":1,"stars":0,"coins":5,"scene":99,"done":[]}', '{"version":1,"level":1,"stars":0,"coins":5,"scene":0,"done":[9]}']) {
     assert.deepEqual(load(memoryStore(content)), newProgress(), content);
   }
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); } };
@@ -113,4 +117,50 @@ test('a level under way that no longer fits its layout is dropped, but not the p
   enter(progress, 1, rng());
   save({ ...progress, level: 1 }, store);
   assert.deepEqual(load(store), { ...progress, level: 1, game: null });
+});
+
+test('progress saved before there were scenes keeps its stars', () => {
+  assert.deepEqual(load(memoryStore('{"version":1,"level":7,"stars":7,"coins":50,"game":null}')),
+    { ...newProgress(), level: 7, stars: 7, coins: 50 });
+});
+
+test('a task costs stars and is done once', () => {
+  const { cost } = SCENES[0].tasks[2];
+  const progress = { ...newProgress(), stars: cost };
+  assert.ok(doTask(progress, 2));
+  assert.equal(progress.stars, 0);
+  assert.deepEqual(progress.done, [2]);
+  progress.stars = 10;
+  assert.ok(!canDoTask(progress, 2));
+  assert.ok(!doTask(progress, 2));
+  assert.equal(progress.stars, 10);
+});
+
+test('a task needs enough stars', () => {
+  const progress = { ...newProgress(), stars: SCENES[0].tasks[2].cost - 1 };
+  assert.ok(!doTask(progress, 2));
+  assert.deepEqual(progress.done, []);
+});
+
+test('the last task of a scene pays coins and opens the next scene', () => {
+  const progress = { ...newProgress(), stars: 30 };
+  assert.ok(!nextScene(progress));
+  for (const i of SCENES[0].tasks.keys()) {
+    assert.equal(progress.coins, START_COINS);
+    assert.ok(!isSceneDone(progress));
+    doTask(progress, i);
+  }
+  assert.ok(isSceneDone(progress));
+  assert.equal(progress.coins, START_COINS + SCENE_COINS);
+  assert.ok(nextScene(progress));
+  assert.equal(progress.scene, 1);
+  assert.deepEqual(progress.done, []);
+});
+
+test('the last scene stays restored', () => {
+  const progress = { ...newProgress(), scene: SCENES.length - 1, stars: 30 };
+  for (const i of SCENES.at(-1).tasks.keys()) doTask(progress, i);
+  assert.ok(isSceneDone(progress) && !hasNextScene(progress));
+  assert.ok(!nextScene(progress));
+  assert.ok(isSceneDone(progress));
 });

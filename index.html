@@ -6,22 +6,26 @@
   <meta name="theme-color" content="#1d4b7a">
   <title>Jem Solitaire</title>
   <link rel="icon" href="assets/cards/back.svg">
-  <link rel="stylesheet" href="style.css?v=724fe14c2e">
+  <link rel="stylesheet" href="style.css?v=a2a406596e">
   <script type="importmap">
     { "imports": {
-      "./src/deck.js": "./src/deck.js?v=724fe14c2e",
-      "./src/economy.js": "./src/economy.js?v=724fe14c2e",
-      "./src/game.js": "./src/game.js?v=724fe14c2e",
-      "./src/levels.js": "./src/levels.js?v=724fe14c2e",
-      "./src/page.js": "./src/page.js?v=724fe14c2e",
-      "./src/progress.js": "./src/progress.js?v=724fe14c2e",
-      "./src/solver.js": "./src/solver.js?v=724fe14c2e",
-      "./src/table.js": "./src/table.js?v=724fe14c2e"
+      "./src/deck.js": "./src/deck.js?v=a2a406596e",
+      "./src/economy.js": "./src/economy.js?v=a2a406596e",
+      "./src/game.js": "./src/game.js?v=a2a406596e",
+      "./src/levels.js": "./src/levels.js?v=a2a406596e",
+      "./src/page.js": "./src/page.js?v=a2a406596e",
+      "./src/progress.js": "./src/progress.js?v=a2a406596e",
+      "./src/scenes.js": "./src/scenes.js?v=a2a406596e",
+      "./src/solver.js": "./src/solver.js?v=a2a406596e",
+      "./src/stage.js": "./src/stage.js?v=a2a406596e",
+      "./src/table.js": "./src/table.js?v=a2a406596e"
     } }
   </script>
-  <script type="module" src="src/ui.js?v=724fe14c2e"></script>
+  <script type="module" src="src/ui.js?v=a2a406596e"></script>
 </head>
 <body>
+  <div id="scene" class="view" aria-hidden="true"></div>
+
   <section id="home" class="screen" hidden>
     <header>
       <span id="stars" class="stars" role="img"></span>
@@ -30,8 +34,11 @@
     </header>
     <main><h1>Jem Solitaire</h1></main>
     <footer>
+      <button id="album-button" type="button">Album</button>
       <button id="play" type="button"><span id="play-action"></span> <span id="play-level"></span></button>
+      <button id="tasks-button" type="button">Restore</button>
     </footer>
+    <button id="view-back" type="button" hidden>Back</button>
   </section>
 
   <section id="level" class="screen" hidden>
@@ -76,7 +83,33 @@
         <button type="button" data-multiplier="4">×4<span class="coins"></span></button>
       </div>
       <button type="button" data-multiplier="0">Practice</button>
-      <button id="entry-cancel">Cancel</button>
+      <button class="close">Cancel</button>
+    </form>
+  </dialog>
+
+  <dialog id="tasks" aria-labelledby="tasks-title">
+    <h2 id="tasks-title"></h2>
+    <p>Win levels to earn stars, and spend them to restore the woodland.</p>
+    <form method="dialog">
+      <div id="task-list"></div>
+      <button class="close">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="scene-done" aria-labelledby="scene-done-title" aria-describedby="scene-done-text">
+    <h2 id="scene-done-title"></h2>
+    <p id="scene-done-text"></p>
+    <form method="dialog">
+      <button id="next-scene" type="button">Next scene</button>
+      <button class="close">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="album" aria-labelledby="album-title">
+    <h2 id="album-title">Album</h2>
+    <form method="dialog">
+      <div id="album-list"></div>
+      <button class="close">Close</button>
     </form>
   </dialog>
 
@@ -106,7 +139,7 @@
       <li>A wild card matches any card, and does not end your streak. If you have none, you can buy one.</li>
       <li>Some face-down cards are bonus cards, which add to your draw pile.</li>
       <li>Cards left in the draw pile when you win pay extra coins.</li>
-      <li>Entering a level costs coins. Winning it earns a star.</li>
+      <li>Entering a level costs coins. Winning it earns a star to restore the woodland with.</li>
       <li>The first undo in a level is free.</li>
     </ul>
     <p>Every deal can be won without buying anything.</p>

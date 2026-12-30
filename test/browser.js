@@ -22,7 +22,7 @@ after(async () => {
 
 /** Opens the home screen of a player with some progress. Options are the progress, and those of a browser page. */
 export async function openHome(t, {
-  level = 1, stars = level - 1, coins = START_COINS, seed = 1, viewport: [width, height] = SCREENS.phone, ...options
+  level = 1, stars = level - 1, coins = START_COINS, scene = 0, done = [], seed = 1, viewport: [width, height] = SCREENS.phone, ...options
 } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
   t.after(() => page.close());
@@ -32,7 +32,7 @@ export async function openHome(t, {
   page.setDefaultTimeout(5000);
   await page.addInitScript((progress) => {
     if (!localStorage.getItem('jem-solitaire')) localStorage.setItem('jem-solitaire', progress);
-  }, JSON.stringify({ version: 1, level: level - 1, stars, coins, game: null }));
+  }, JSON.stringify({ version: 1, level: level - 1, stars, coins, scene, done, game: null }));
   await page.goto(`${site.url}?seed=${seed}`);
   await page.locator('#play').waitFor();
   return { page, errors };

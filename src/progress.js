@@ -1,16 +1,18 @@
 /**
- * A player's progress: the level they are at, counting from 0, their stars and coins, and the game
- * of the level under way, or null.
+ * A player's progress: the level they are at, counting from 0, their unspent stars and coins, the
+ * scene they are restoring with the numbers of its tasks that are done, and the game of the level
+ * under way, or null.
  */
-import { entryCost, START_COINS } from './economy.js';
+import { entryCost, SCENE_COINS, START_COINS } from './economy.js';
 import { bonusSize, isWon } from './game.js';
 import { coveredBy, LEVELS } from './levels.js';
+import { SCENES } from './scenes.js';
 import { dealWinnable } from './solver.js';
 
 const KEY = 'jem-solitaire';
 const VERSION = 1;
 
-export const newProgress = () => ({ level: 0, stars: 0, coins: START_COINS, game: null });
+export const newProgress = () => ({ level: 0, stars: 0, coins: START_COINS, scene: 0, done: [], game: null });
 
 export const layoutOf = (level) => LEVELS[level % LEVELS.length];
 
@@ -41,6 +43,29 @@ export function giveUp(progress) {
   progress.game = null;
 }
 
+export const canDoTask = ({ scene, stars, done }, task) => !done.includes(task) && stars >= SCENES[scene].tasks[task].cost;
+
+export const isSceneDone = ({ scene, done }) => done.length === SCENES[scene].tasks.length;
+
+/** Spends stars on a task of the current scene. Returns false if that is not possible. */
+export function doTask(progress, task) {
+  if (!canDoTask(progress, task)) return false;
+  progress.stars -= SCENES[progress.scene].tasks[task].cost;
+  progress.done = [...progress.done, task];
+  if (isSceneDone(progress)) progress.coins += SCENE_COINS;
+  return true;
+}
+
+export const hasNextScene = ({ scene }) => scene < SCENES.length - 1;
+
+/** Moves on from a finished scene. Returns false if it is not finished, or the last. */
+export function nextScene(progress) {
+  if (!isSceneDone(progress) || !hasNextScene(progress)) return false;
+  progress.scene++;
+  progress.done = [];
+  return true;
+}
+
 /** Returns undefined where the browser blocks storage. */
 function browserStore() {
   try {
@@ -67,12 +92,16 @@ function restore(saved, level) {
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 
+/** Whether the tasks done belong to an existing scene, each once. */
+const isAlbum = (scene, done) => Boolean(SCENES[scene]) && new Set(done).size === done.length
+  && done.every((task) => SCENES[scene].tasks[task]);
+
 /** Loads the saved progress, or starts anew if there is none that can be used. */
 export function load(store = browserStore()) {
   try {
-    const { version, level, stars, coins, game } = JSON.parse(store.getItem(KEY));
-    if (version !== VERSION || ![level, stars, coins].every(isCount)) return newProgress();
-    return { level, stars, coins, game: restore(game, layoutOf(level)) };
+    const { version, level, stars, coins, scene = 0, done = [], game } = JSON.parse(store.getItem(KEY));
+    if (version !== VERSION || ![level, stars, coins].every(isCount) || !isAlbum(scene, done)) return newProgress();
+    return { level, stars, coins, scene, done, game: restore(game, layoutOf(level)) };
   } catch {
     return newProgress();
   }

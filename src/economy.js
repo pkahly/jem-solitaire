@@ -2,6 +2,8 @@
 export const START_COINS = 1000;
 /** What a win in practice pays: enough to enter any level. */
 export const PRACTICE_COINS = 200;
+/** What completing a scene pays. */
+export const SCENE_COINS = 300;
 const STREAK_COINS = 50;
 const WIN_COINS = 200;
 const LEFTOVER_COINS = 25;

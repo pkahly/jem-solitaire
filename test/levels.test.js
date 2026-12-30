@@ -15,9 +15,9 @@ test('a layout is as large as its cards reach', () => {
   assert.deepEqual(sizeOf([{ x: 0, y: 0 }, { x: 2.5, y: 0.6 }]), { width: 3.5, height: 2 });
 });
 
-test('there are three levels with different names', () => {
-  assert.equal(LEVELS.length, 3);
-  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 3);
+test('there are ten layouts with different names', () => {
+  assert.equal(LEVELS.length, 10);
+  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 10);
 });
 
 for (const { name, cards, stock, streak } of LEVELS) {
@@ -25,7 +25,8 @@ for (const { name, cards, stock, streak } of LEVELS) {
     // The current card also comes from the deck. The solver stores the board in 30 bits.
     assert.ok(cards.filter(({ bonus }) => !bonus).length + stock + 1 <= 52);
     assert.ok(cards.length <= 30);
-    assert.ok(sizeOf(cards).width <= 7);
+    assert.ok(sizeOf(cards).width <= 6.5);
+    assert.ok(sizeOf(cards).height <= 4.7);
   });
 
   test(`${name} starts at the top left with some cards open and some covered`, () => {

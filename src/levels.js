@@ -12,13 +12,19 @@ const row = (y, ...groups) => groups.flatMap(([x, count]) => range(count).map((i
 /** A column of cards, each covering most of the one before. */
 const column = (x, y, count) => range(count).map((i) => ({ x, y: y + i * 0.45 }));
 
+/** Cards side by side from `x`, each covering part of the one before. A negative `step` goes left. */
+const fan = (x, y, count, step) => range(count).map((i) => ({ x: x + i * step, y }));
+
+/** Four cards in a square, with a fifth on top. */
+const nest = (x, y) => [...row(y, [x, 2]), ...row(y + 0.8, [x, 2]), { x: x + 0.5, y: y + 0.4 }];
+
 /** Turns the cards at some positions into bonus cards, given how many cards each adds. */
 const withBonuses = (bonuses, cards) => cards.map((card, i) => (bonuses[i] ? { ...card, bonus: bonuses[i] } : card));
 
 export const LEVELS = [
   {
     name: 'Twin Hills',
-    stock: 22,
+    stock: 25,
     streak: { length: 4, rewards: ['coins', 'card', 'wild'] },
     cards: withBonuses({ 8: 3 }, [
       ...row(0, [1, 1], [4, 1]),
@@ -42,7 +48,7 @@ export const LEVELS = [
   },
   {
     name: 'Tall Pines',
-    stock: 18,
+    stock: 19,
     streak: { length: 5, rewards: ['card', 'wild', 'coins'] },
     cards: withBonuses({ 6: 2, 17: 2 }, [
       ...column(0, 0.45, 4),
@@ -51,6 +57,70 @@ export const LEVELS = [
       ...column(3.75, 0, 6),
       ...column(5, 0.45, 4),
     ]),
+  },
+  {
+    name: 'Stepping Stones',
+    stock: 12,
+    streak: { length: 4, rewards: ['coins', 'card', 'wild'] },
+    cards: withBonuses({ 1: 3 }, [
+      ...row(0, [0.5, 1], [2.75, 1], [5, 1]),
+      ...row(0.7, [0, 2], [2.25, 2], [4.5, 2]),
+      ...row(2.35, [0, 2], [2.25, 2], [4.5, 2]),
+      ...row(3.05, [0.5, 1], [2.75, 1], [5, 1]),
+    ]),
+  },
+  {
+    name: 'Fern Fans',
+    stock: 14,
+    streak: { length: 5, rewards: ['wild', 'card', 'coins'] },
+    cards: withBonuses({ 1: 2, 13: 3 }, [0, 1.5, 3].flatMap((y) => [...fan(0, y, 4, 0.7), ...fan(5.2, y, 4, -0.7)])),
+  },
+  {
+    name: 'Stone Arch',
+    stock: 22,
+    streak: { length: 4, rewards: ['card', 'coins', 'wild'] },
+    cards: withBonuses({ 2: 3 }, [
+      ...row(0, [1, 4]),
+      ...row(0.6, [0.5, 5]),
+      ...row(1.2, [0, 2], [4, 2]),
+      ...row(1.8, [0.5, 1], [4.5, 1]),
+      ...row(2.4, [0, 2], [4, 2]),
+    ]),
+  },
+  {
+    name: 'Two Rivers',
+    stock: 11,
+    streak: { length: 5, rewards: ['card', 'coins', 'wild'] },
+    cards: withBonuses({ 2: 2, 13: 3 }, [
+      ...row(0, [0.5, 5]),
+      ...row(0.7, [0, 6]),
+      ...row(2.4, [0.5, 5]),
+      ...row(3.1, [0, 6]),
+    ]),
+  },
+  {
+    name: 'The Big Spruce',
+    stock: 22,
+    streak: { length: 4, rewards: ['wild', 'coins', 'card'] },
+    cards: withBonuses({ 4: 3 }, range(6).flatMap((i) => row(i * 0.6, [2.5 - i / 2, i + 1]))),
+  },
+  {
+    name: 'Beehive',
+    stock: 24,
+    streak: { length: 4, rewards: ['card', 'wild', 'coins'] },
+    cards: withBonuses({ 6: 2, 11: 2 }, [
+      ...row(0, [1, 4]),
+      ...row(0.6, [0.5, 5]),
+      ...row(1.2, [0, 6]),
+      ...row(1.8, [0.5, 5]),
+      ...row(2.4, [1, 4]),
+    ]),
+  },
+  {
+    name: 'Six Nests',
+    stock: 12,
+    streak: { length: 5, rewards: ['coins', 'wild', 'card'] },
+    cards: withBonuses({ 5: 3, 20: 3 }, [0, 2.4].flatMap((y) => [0, 2.25, 4.5].flatMap((x) => nest(x, y)))),
   },
 ];
 

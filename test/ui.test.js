@@ -1,9 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardName, seededRng } from '../src/deck.js';
-import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, undoCost, wildCost } from '../src/economy.js';
+import { entryCost, payout, PRACTICE_COINS, restockCost, SCENE_COINS, START_COINS, undoCost, wildCost } from '../src/economy.js';
 import { canPlay, draw, hasMatch, isLost, isOpen, isWon, play, playWild, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
+import { SCENES } from '../src/scenes.js';
 import { dealWinnable, solve } from '../src/solver.js';
 import { open, openHome } from './browser.js';
 
@@ -178,7 +179,7 @@ describe('the page', { concurrency: 4 }, () => {
       assert.equal(await button.isEnabled(), multiplier < 4);
     }
     assert.equal(await page.isVisible('[data-multiplier="0"]'), false);
-    await page.click('#entry-cancel');
+    await page.click('#entry .close');
     assert.ok(await page.isVisible('#play'));
   });
 
@@ -256,6 +257,81 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await text(page, '#stock-count'), String(LEVELS[0].stock - 1));
     // The test's own setup script is blocked too.
     assert.ok(errors.length <= 1, errors.join());
+  });
+
+  const TASKS = SCENES[0].tasks;
+  const task = (i) => `#task-list button >> nth=${i}`;
+
+  test('stars restore part of the scene', async (t) => {
+    const { page, errors } = await openHome(t, { level: 3 });
+    assert.equal(await page.locator('#scene .faded').count(), 3);
+    assert.equal(await page.locator('#scene .object').count(), 0);
+    await page.click('#tasks-button');
+    assert.equal(await text(page, '#tasks-title'), SCENES[0].name);
+    for (const [i, { name, cost }] of TASKS.entries()) {
+      assert.match(await text(page, task(i)), new RegExp(`^${name}\\s+${cost}$`));
+    }
+    await page.click(task(0));
+    assert.equal(await page.isVisible('#tasks'), false);
+    assert.equal(await page.locator('#scene .faded').count(), 2);
+    assert.equal(await text(page, '#stars'), String(2 - TASKS[0].cost));
+    await page.reload();
+    assert.equal(await page.locator('#scene .faded').count(), 2);
+    await page.click('#tasks-button');
+    assert.equal(await page.isEnabled(task(0)), false);
+    assert.deepEqual(errors, []);
+  });
+
+  test('tasks that cost too many stars wait', async (t) => {
+    const { page } = await openHome(t);
+    await page.click('#tasks-button');
+    for (const i of TASKS.keys()) assert.equal(await page.isEnabled(task(i)), false);
+  });
+
+  test('finishing a scene pays coins and leads to the next', async (t) => {
+    const last = TASKS.length - 1;
+    const { page, errors } = await openHome(t, { level: 10, done: [...TASKS.keys()].slice(0, last) });
+    await page.click('#tasks-button');
+    await page.click(task(last));
+    await page.locator('#scene-done[open]').waitFor();
+    assert.equal(await page.locator('#scene .faded').count(), 0);
+    assert.equal(await page.locator('#scene .object').count(), TASKS.flatMap(({ objects = [] }) => objects).length);
+    assert.equal(await text(page, '#home-coins'), String(START_COINS + SCENE_COINS));
+    await page.click('#next-scene');
+    assert.equal(await page.locator('#scene .faded').count(), 3);
+    await page.click('#tasks-button');
+    assert.equal(await text(page, '#tasks-title'), SCENES[1].name);
+    assert.deepEqual(errors, []);
+  });
+
+  test('a finished scene can be left later', async (t) => {
+    const { page } = await openHome(t, { level: 10, done: [...TASKS.keys()] });
+    await page.click('#tasks-button');
+    await page.click('#next-scene');
+    assert.equal(await page.locator('#scene .faded').count(), 3);
+  });
+
+  test('after the last scene there is nothing left to restore', async (t) => {
+    const { page } = await openHome(t, { level: 40, scene: SCENES.length - 1, done: [...SCENES.at(-1).tasks.keys()] });
+    await page.click('#tasks-button');
+    assert.equal(await page.isVisible('#next-scene'), false);
+    assert.match(await text(page, '#scene-done'), /whole woodland/i);
+    await page.click('#scene-done .close');
+    assert.ok(await page.isEnabled('#play'));
+  });
+
+  test('the album shows the scenes reached, and opens them', async (t) => {
+    const { page } = await openHome(t, { level: 10, scene: 1, done: [0] });
+    await page.click('#album-button');
+    const tiles = page.locator('#album-list button');
+    assert.equal(await tiles.count(), SCENES.length);
+    assert.deepEqual(await tiles.evaluateAll((all) => all.map((tile) => !tile.disabled)), [true, true, false, false, false]);
+    await tiles.nth(0).click();
+    assert.equal(await page.locator('#scene .faded').count(), 0);
+    assert.equal(await page.isVisible('#play'), false);
+    await page.click('#view-back');
+    assert.equal(await page.locator('#scene .faded').count(), 2);
+    assert.ok(await page.isVisible('#play'));
   });
 
   test('can be played with the keyboard', async (t) => {

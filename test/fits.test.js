@@ -37,13 +37,16 @@ describe('layout', { concurrency: 4 }, () => {
     test(`the home screen and level card fit a ${screen}`, async (t) => {
       const { page } = await openHome(t, { viewport, level: 100, coins: 99999 });
       await partsOnScreen(page);
-      await page.click('#play');
-      await partsOnScreen(page);
+      for (const [button, dialog] of [['#play', '#entry'], ['#tasks-button', '#tasks'], ['#album-button', '#album']]) {
+        await page.click(button);
+        await partsOnScreen(page);
+        await page.click(`${dialog} .close`);
+      }
     });
 
     for (const [i, { name }] of LEVELS.entries()) {
       test(`${name} fits a ${screen}`, async (t) => {
-        const { page } = await open(t, { viewport, level: 99 + i + 1 - (99 % LEVELS.length), coins: 99999, multiplier: 4 });
+        const { page } = await open(t, { viewport, level: 100 - (99 % LEVELS.length) + i, coins: 99999, multiplier: 4 });
         const cards = (await partsOnScreen(page)).filter(({ board }) => board);
         assert.ok(cards[0].width >= 40, `cards are ${cards[0].width}px wide`);
 

@@ -8,10 +8,25 @@ body {
   height: 100%;
   overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: #2b62a5 url("assets/scenes/meadow.webp") center bottom / cover no-repeat;
+  background: #4a5560;
   color: #fff;
   font: 1rem/1.3 system-ui, sans-serif;
 }
+
+/* A scene covers its view, keeping the bottom and the middle visible. */
+.view { display: block; container-type: size; overflow: hidden; }
+#scene { position: fixed; inset: 0; z-index: -1; }
+.stage {
+  --width: max(100cqw, 160cqh);
+  position: relative;
+  top: calc(100cqh - var(--width) / 1.6);
+  left: calc((100cqw - var(--width)) / 2);
+  width: var(--width);
+  aspect-ratio: 1.6;
+}
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter 1.2s; }
+.layer.faded { filter: grayscale(1) contrast(.6) brightness(1.15); }
+.object { position: absolute; }
 
 .screen { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100%; }
 
@@ -24,10 +39,14 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padd
 #home header { justify-content: flex-end; gap: 16px; }
 #home main { display: grid; place-items: start center; padding: 6vh 16px; }
 h1 { font-size: clamp(2.2rem, 11vmin, 6rem); line-height: 1.1; text-align: center; text-shadow: 0 3px 12px #0b2239; }
-#home footer { padding: 24px; background: none; text-align: center; }
+#home footer { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 10px 20px; background: none; }
+#home footer button:not(#play) { min-width: 5.2em; min-height: 52px; background: #0b2239d9; font-weight: 600; }
+#home footer .ready { border-color: #fcd34d; box-shadow: 0 0 0 2px #fcd34d; }
+#home.viewing > :is(header, main, footer) { display: none; }
+#view-back { position: fixed; bottom: 24px; left: 50%; translate: -50%; min-width: 8em; }
 #play {
-  min-width: 12em;
-  padding: .5em 1.5em;
+  flex: 0 1 11em;
+  padding: .5em 1em;
   border: 0;
   border-radius: 1.2em;
   background: #fcd34d;
@@ -158,6 +177,10 @@ footer { padding: 6px 12px 12px; background: #0b2239a6; }
 .badge.coins { display: flex; justify-content: center; padding: 0 .3em; }
 .badge.coins::before { width: .9em; height: .9em; margin-right: .15em; }
 
+@media (prefers-reduced-motion: reduce) {
+  .layer { transition: none; }
+}
+
 @media (orientation: portrait) {
   /* The streak gets its own line. */
   #streak { order: 1; }
@@ -203,3 +226,20 @@ dialog button { display: inline-flex; align-items: center; }
 #stakes { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #stakes button { flex-direction: column; justify-content: center; padding: 8px 4px; font-size: 1.1rem; font-weight: 700; }
 #stakes .coins { margin: 0; font-size: 1rem; }
+
+:is(#tasks, #scene-done, #album) { text-align: center; }
+#task-list { display: grid; flex-basis: 100%; gap: 8px; }
+#task-list button { justify-content: space-between; text-align: left; }
+#task-list .done { background: #166534; opacity: 1; }
+#album { width: min(44rem, calc(100vw - 24px)); }
+#album-list { display: grid; flex-basis: 100%; grid-template-columns: repeat(auto-fit, minmax(min(120px, 28vw), 1fr)); gap: 8px; }
+#album-list button { flex-direction: column; justify-content: center; gap: 4px; padding: 5px; font-size: .85rem; }
+#album-list .view { display: grid; place-items: center; width: 100%; aspect-ratio: 1.6; border-radius: 6px; font-size: 2rem; }
+#album-list .stage { justify-self: start; align-self: start; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  #task-list { grid-template-columns: 1fr 1fr; }
+  #album-list { grid-template-columns: repeat(5, 1fr); }
+  #album-list button { font-size: .75rem; }
+  #tasks { width: min(38rem, calc(100vw - 24px)); }
+}
