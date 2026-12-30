@@ -46,19 +46,25 @@ function makeSticker({ id, name }) {
   return makeElement('span', 'sticker', image, name);
 }
 
+function makeRarity({ rarity }) {
+  const stars = makeElement('span', 'rarity', '★'.repeat(rarity));
+  stars.setAttribute('role', 'img');
+  stars.setAttribute('aria-label', `Rarity ${rarity}`);
+  return stars;
+}
+
 function renderStickers() {
   const isOwned = ({ id }) => progress.stickers.includes(id);
   $('tokens').textContent = progress.tokens;
   $('open-pack').disabled = progress.packs === 0;
   $('open-pack').textContent = progress.packs > 0 ? `Open a pack (${progress.packs})` : 'No packs';
-  showTabs($('set-tabs'), SETS.map(({ name, stickers }) => `${name} ${stickers.filter(isOwned).length}/${stickers.length}`), shownSet, (i) => {
+  showTabs($('set-tabs'), SETS.map(({ name, stickers }) => `${name}\n${stickers.filter(isOwned).length}/${stickers.length}`), shownSet, (i) => {
     shownSet = i;
     renderStickers();
   });
   $('sticker-list').replaceChildren(...SETS[shownSet].stickers.map((sticker) => {
     const picture = makeSticker(sticker);
-    const rarity = makeElement('span', 'rarity', '★'.repeat(sticker.rarity));
-    rarity.setAttribute('aria-label', `Rarity ${sticker.rarity}`);
+    const rarity = makeRarity(sticker);
     if (isOwned(sticker)) return makeElement('div', 'owned', picture, rarity);
     const button = makeButton(picture, rarity, makeElement('span', 'tokens', `${priceOf(sticker)}`));
     button.classList.add('missing');
@@ -66,26 +72,37 @@ function renderStickers() {
     button.setAttribute('aria-label', `Get ${sticker.name} for ${priceOf(sticker)} tokens`);
     button.addEventListener('click', () => {
       const bought = buySticker(progress, sticker);
-      if (bought) showNews([bought]);
+      if (bought) $('sticker-news').textContent = takeOver([bought]);
     });
     return button;
   }));
 }
 
-/** Shows stickers just received, and saves them. */
-function showNews(news) {
+/** Saves the change, and shows stickers just received in the book. Returns what to say about completed sets. */
+function takeOver(news) {
   onChange();
+  const first = news.find(({ isNew }) => isNew);
+  if (first) shownSet = SETS.findIndex(({ stickers }) => stickers.includes(first.sticker));
+  renderStickers();
   const completed = news.flatMap(({ completed: set }) => (set ? [`${set.name} set complete: ${SET_COINS} coins!`] : []));
-  $('sticker-news').textContent = completed.join(' ');
+  playEffect(completed.length > 0 ? 'win' : 'restore');
+  return completed.join(' ');
+}
+
+/** Opens a pack, and shows in a dialog what was inside. */
+function showPack() {
+  const news = openPack(progress, rng);
+  if (!news) return;
+  $('sticker-news').textContent = '';
+  $('pack-news').textContent = takeOver(news);
   $('opened').replaceChildren(...news.map(({ sticker, isNew }) => {
     const picture = makeSticker(sticker);
-    picture.append(makeElement('b', isNew ? '' : 'tokens', isNew ? 'New!' : `+${sticker.rarity}`));
+    picture.append(makeRarity(sticker), makeElement('b', isNew ? '' : 'tokens', isNew ? 'New!' : `+${sticker.rarity}`));
     return picture;
   }));
-  const setOfFirst = SETS.findIndex(({ stickers }) => stickers.includes(news[0].sticker));
-  if (news.some(({ isNew }) => isNew)) shownSet = setOfFirst;
-  renderStickers();
-  playEffect(completed.length > 0 ? 'win' : 'restore');
+  $('open-next').hidden = progress.packs === 0;
+  $('open-next').textContent = `Open another (${progress.packs})`;
+  if (!$('pack').open) $('pack').showModal();
   for (const picture of $('opened').children) animate(picture, { scale: [0, 1.15, 1] }, 400);
 }
 
@@ -111,15 +128,11 @@ export function initRewards(shown, random, changed) {
     playEffect('coins');
   });
   $('stickers-button').addEventListener('click', () => {
-    $('opened').replaceChildren();
     $('sticker-news').textContent = '';
     renderStickers();
     $('stickers').showModal();
   });
-  $('open-pack').addEventListener('click', () => {
-    const news = openPack(progress, rng);
-    if (news) showNews(news);
-  });
+  for (const id of ['open-pack', 'open-next']) $(id).addEventListener('click', showPack);
   // A new day may have begun meanwhile.
   document.addEventListener('visibilitychange', renderRewards);
 }

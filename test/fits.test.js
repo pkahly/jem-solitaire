@@ -7,7 +7,7 @@ import { open, openHome, SCREENS } from './browser.js';
 async function partsOnScreen(page) {
   const { boxes, width, height, scrolls } = await page.evaluate(() => ({
     boxes: [...document.querySelectorAll('.card, button, h1, h2, #status, #streak, .coins, .stars')]
-      .filter((e) => e.checkVisibility() && !e.closest('[aria-hidden]') && (!document.querySelector('dialog[open]') || e.closest('dialog')))
+      .filter((e) => e.checkVisibility() && !e.closest('[aria-hidden]') && (!document.querySelector('dialog[open]') || e.closest('dialog') === [...document.querySelectorAll('dialog[open]')].at(-1)))
       .map((e) => ({
         ...e.getBoundingClientRect().toJSON(),
         name: e.id || e.dataset.index || e.textContent,
@@ -41,6 +41,11 @@ describe('layout', { concurrency: 4 }, () => {
         ['#gift-button', '#gift'], ['#stickers-button', '#stickers']]) {
         await page.click(button);
         await partsOnScreen(page);
+        if (dialog === '#stickers') {
+          await page.click('#open-pack');
+          await partsOnScreen(page);
+          await page.click('#pack .close');
+        }
         await page.click(`${dialog} .close`);
       }
     });

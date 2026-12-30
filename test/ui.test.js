@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardName, seededRng } from '../src/deck.js';
-import { entryCost, payout, PRACTICE_COINS, restockCost, SCENE_COINS, START_COINS, undoCost, wildCost } from '../src/economy.js';
-import { canPlay, draw, hasMatch, isOpen, isWon, play, playWild, undo } from '../src/game.js';
+import { entryCost, payout, PRACTICE_COINS, restockCost, SCENE_COINS, START_COINS, wildCost } from '../src/economy.js';
+import { canPlay, draw, hasMatch, isOpen, isStuck, isWon, play, playWild } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import { ALBUMS, SCENES } from '../src/scenes.js';
 import { dealWinnable, solve } from '../src/solver.js';
@@ -51,7 +51,6 @@ describe('the page', { concurrency: 4 }, () => {
     }
     assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
     assert.equal(await page.innerText('#stock-count'), String(LEVELS[0].stock));
-    assert.equal(await page.isEnabled('#undo'), false);
     assert.equal(await coins(page), START_COINS);
     assert.deepEqual(errors, []);
   });
@@ -71,20 +70,6 @@ describe('the page', { concurrency: 4 }, () => {
     assert.match(await page.innerText('#status'), /does not match/);
   });
 
-  test('undo takes back a play and a draw', async (t) => {
-    const { page, game } = await open(t);
-    const start = await currentLabel(page);
-    const [first] = solve(game);
-    await move(page, game, first);
-    await move(page, game, null);
-    assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
-    await page.click('#undo');
-    await page.click('#undo');
-    assert.equal(await currentLabel(page), start);
-    assert.equal(await page.locator('#board .card:visible').count(), LEVELS[0].cards.length);
-    assert.equal(await page.isEnabled('#undo'), false);
-  });
-
   for (const [i, { name }] of LEVELS.entries()) {
     test(`${name} can be played to a win, which leads on`, async (t) => {
       const { page, errors, game } = await open(t, { level: i + 1, hasTouch: true, isMobile: true });
@@ -102,21 +87,45 @@ describe('the page', { concurrency: 4 }, () => {
     });
   }
 
-  test('losing offers to undo or to give up', async (t) => {
+  test('losing offers to buy a way out or to give up, but not to take back a move', async (t) => {
     const { page } = await open(t, { seed: seedLostByDrawing() });
     for (let i = 0; i < LEVELS[0].stock; i++) await page.click('#stock');
     await page.locator('#result[open]').waitFor();
-    assert.match(await page.innerText('#result-title'), /out of cards/i);
-    await page.click('#take-back');
-    assert.equal(await page.isVisible('#result'), false);
-    assert.equal(await page.innerText('#stock-count'), '1');
-    await page.click('#stock');
-    await page.locator('#result[open]').waitFor();
-    assert.match(await text(page, '#take-back'), new RegExp(`${undoCost(1)}$`));
+    assert.match(await text(page, '#result-title'), /out of cards/i);
+    assert.doesNotMatch(await text(page, '#result-text'), /wild/i);
+    assert.doesNotMatch(await page.content(), /undo/i);
     await page.click('#give-up');
     assert.match(await text(page, '#play'), /^Play\s+Level 1$/);
     assert.equal(await text(page, '#home-coins'), String(START_COINS));
     assert.equal(await text(page, '#stars'), '0');
+  });
+
+  test('a player without coins cannot buy a way out', async (t) => {
+    const { page, game } = await open(t, { seed: seedLostByDrawing(), coins: 0 });
+    while (game.stock.length > 0) await move(page, game, null);
+    await page.locator('#result[open]').waitFor();
+    for (const id of ['#restock', '#buy-wild']) assert.equal(await page.isEnabled(id), false, id);
+    assert.ok(await page.isEnabled('#give-up'));
+  });
+
+  test('running out of cards with a wild card in hand says so, and offers to play it', async (t) => {
+    const { seed, moves } = findEmptyPile(6, (game) => game.wilds > 0 && isStuck(game));
+    const { page, game } = await open(t, { level: 6, seed, coins: 0 });
+    for (const index of moves) await move(page, game, index);
+    await page.locator('#result[open]').waitFor();
+    assert.match(await text(page, '#result-title'), /out of cards/i);
+    assert.match(await text(page, '#result-text'), /you still have .*wild card/i);
+    assert.match(await text(page, '#buy-wild'), /^play .*wild card$/i, 'without a price');
+    await page.reload();
+    await page.locator('#result[open]').waitFor();
+    await page.click('#keep-playing');
+    assert.match(await text(page, '#status'), /play your wild card/i);
+    assert.equal(await page.getAttribute('#wild', 'aria-label'), `Play a wild card: ${game.wilds} left`);
+    await page.click('#stock');
+    await page.click('#buy-wild');
+    assert.equal(await page.isVisible('#result'), false);
+    assert.equal(await currentLabel(page), 'Current card: wild card');
+    assert.equal(await coins(page), game.coins);
   });
 
   test('five more cards can be bought after running out', async (t) => {
@@ -150,16 +159,6 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await coins(page), START_COINS - wildCost(0));
   });
 
-  test('a player without coins can still take back a loss', async (t) => {
-    const { page, game } = await open(t, { seed: seedLostByDrawing(), coins: 0 });
-    while (game.stock.length > 0) await move(page, game, null);
-    await page.locator('#result[open]').waitFor();
-    for (const id of ['#restock', '#buy-wild']) assert.equal(await page.isEnabled(id), false, id);
-    await page.click('#take-back');
-    assert.equal(await text(page, '#stock-count'), '1');
-    assert.equal(await coins(page), 0);
-  });
-
   test('play goes on from an empty draw pile while a card matches', async (t) => {
     const { seed, moves } = findEmptyPile(1, hasMatch);
     const { page, game } = await open(t, { seed });
@@ -173,18 +172,6 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await coins(page), game.coins);
     await move(page, game, game.board.findIndex((_, i) => canPlay(game, i)));
     assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
-  });
-
-  test('a wild card in hand is suggested when nothing else is left', async (t) => {
-    const { seed, moves } = findEmptyPile(6, (game) => game.wilds > 0 && !hasMatch(game) && !isWon(game));
-    const { page, game } = await open(t, { level: 6, seed });
-    for (const index of moves) await move(page, game, index);
-    assert.match(await text(page, '#status'), /play your wild card/i);
-    assert.equal(await page.isVisible('#result'), false);
-    assert.equal(await page.getAttribute('#wild', 'aria-label'), `Play a wild card: ${game.wilds} left`);
-    await page.click('#wild');
-    assert.equal(await currentLabel(page), 'Current card: wild card');
-    assert.equal(await coins(page), game.coins);
   });
 
   test('closing a win with Escape leads home', async (t) => {
@@ -267,9 +254,6 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await text(page, '#stock-count'), String(game.stock.length));
     assert.equal(await page.locator('#board .card:visible').count(), game.board.filter(Boolean).length);
     assert.equal(await coins(page), START_COINS);
-    await page.click('#undo');
-    undo(game);
-    assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
   });
 
   test('a level can be left and continued without paying again', async (t) => {
@@ -284,7 +268,7 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await coins(page), START_COINS);
   });
 
-  test('a reload cannot undo a loss or repeat a win', async (t) => {
+  test('a reload cannot take back a loss or repeat a win', async (t) => {
     const lost = await open(t, { seed: seedLostByDrawing() });
     for (let i = 0; i < LEVELS[0].stock; i++) await lost.page.click('#stock');
     await lost.page.reload();
@@ -381,7 +365,10 @@ describe('the page', { concurrency: 4 }, () => {
     await page.click('#next-scene');
     await page.click('#album-button');
     assert.ok((await text(page, '#album-list button')).includes(SCENES[5].name));
+    assert.equal(await text(page, '#album-title'), ALBUMS[1].name);
+    assert.equal(await page.getAttribute('#album-tabs button >> nth=3', 'aria-label'), ALBUMS[3].name);
     await page.click('#album-tabs button >> nth=0');
+    assert.equal(await text(page, '#album-title'), ALBUMS[0].name);
     assert.ok((await text(page, '#album-list button')).includes(SCENES[0].name));
   });
 

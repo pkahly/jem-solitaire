@@ -17,7 +17,7 @@ const playable = (game) => game.board.flatMap((_, i) => (canPlay(game, i) ? [i] 
 
 /** The game after playing a card. */
 function after(game, index) {
-  const next = { ...game, past: [] };
+  const next = { ...game };
   play(next, index);
   return next;
 }

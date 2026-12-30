@@ -5,9 +5,9 @@ import { seededRng } from '../src/deck.js';
 import { dayOf } from '../src/gifts.js';
 import { drawSticker, SETS, STICKERS } from '../src/stickers.js';
 
-test('there are four sets of six stickers, each from common to rare', () => {
-  assert.equal(SETS.length, 4);
-  assert.equal(new Set(STICKERS.map(({ id }) => id)).size, 24);
+test('there are eight sets of six stickers, each from common to rare', () => {
+  assert.equal(SETS.length, 8);
+  assert.equal(new Set(STICKERS.map(({ id }) => id)).size, 48);
   for (const { name, stickers } of SETS) {
     assert.ok(name);
     assert.deepEqual(stickers.map(({ rarity }) => rarity), [1, 1, 2, 3, 4, 5]);

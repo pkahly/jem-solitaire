@@ -11,10 +11,9 @@ const LEFTOVER_COINS = 25;
 /** Entering costs more in later levels, up to a limit. Levels count from 0. */
 export const entryCost = (level, multiplier) => Math.min(100 + 2 * level, 160) * multiplier;
 
-/** Costs depend on how many were already bought or used in the level. */
-export const undoCost = (used) => (used === 0 ? 0 : 25);
-export const wildCost = (bought) => 150 + 100 * bought;
-export const restockCost = (bought) => 200 * 2 ** bought;
+/** Costs depend on how many were already bought in the level. */
+export const wildCost = (bought) => 300 + 200 * bought;
+export const restockCost = (bought) => 400 * 2 ** bought;
 
 export const streakCoins = (multiplier) => STREAK_COINS * multiplier;
 

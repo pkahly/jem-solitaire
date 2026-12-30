@@ -65,7 +65,8 @@ Streak rewards, booster prices, payouts, draw pile sizes, levels per scene, unlo
 
 | Target | Ours |
 |---|---|
-| Core play, bonus cards, wild, undo, restock | Same mechanics |
+| Core play, bonus cards, wild, restock | Same mechanics |
+| Undo | None. Moves are final. |
 | Streak meter | Same. Each level defines its length and rewards (coins, extra card, wild). |
 | Runner cards | Shift on every move |
 | Carriage | An obstacle removed by collecting 3 tokens |
@@ -121,6 +122,7 @@ Limits:
 
 ### Other packs
 
+- CraftPix [desert](https://opengameart.org/content/scrolling-desert-backgrounds) and [horizontal](https://opengameart.org/content/horizontal-2d-backgrounds) backgrounds: layered like the fairy-tale ones, and used with them for the third and fourth album. OGA-BY 3.0.
 - CraftPix [fairy-tale](https://opengameart.org/content/fairy-tale-2d-backgrounds) and [cartoon](https://opengameart.org/content/fantasy-cartoon-game-backgrounds) backgrounds: brighter and closest to the target's look, four each. OGA-BY 3.0, so credit is required. No matching characters or items found.
 - Kenney's packs: CC0, simple and flat. Useful for buttons and panels.
 
@@ -140,12 +142,12 @@ Each star task restores part of a scene. The scenes are split into sky, far and 
 
 Each is written test first and ends playable.
 
-1. **Core level (done).** Matching, drawing, winning, failing, undo, three layouts, phone and desktop.
+1. **Core level (done).** Matching, drawing, winning, failing, three layouts, phone and desktop.
 2. **Streaks and boosters (done).** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
 5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), 16 layouts, sound and music.
-6. **Extras (done).** Daily gift, 24 stickers in four sets, a second album, installing to the home screen.
+6. **Extras (done).** Daily gift, 48 stickers in eight sets, four albums with 20 scenes, installing to the home screen.
 
 ## 6. Decisions
 

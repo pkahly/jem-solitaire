@@ -6,9 +6,9 @@ import { ALBUMS, LAYERS, SCENES } from '../src/scenes.js';
 const asset = (path) => existsSync(new URL(`../assets/${path}`, import.meta.url));
 
 test('each album has five scenes, which 30 levels pay for', () => {
-  assert.equal(ALBUMS.length, 2);
+  assert.equal(ALBUMS.length, 4);
   assert.deepEqual(ALBUMS.flatMap(({ scenes }) => scenes), SCENES);
-  assert.equal(new Set(SCENES.map(({ id }) => id)).size, 10);
+  assert.equal(new Set(SCENES.map(({ id }) => id)).size, 20);
   for (const { name, scenes } of ALBUMS) {
     assert.ok(name);
     assert.equal(scenes.length, 5);

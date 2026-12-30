@@ -135,7 +135,7 @@ function showSceneDone() {
   const next = more && albumOf(SCENES[progress.scene + 1]);
   const opened = more && next !== albumOf(currentScene()) ? ` A new album opens: ${ALBUMS[next].name}.` : '';
   $('scene-done-text').textContent = more ? `You earned ${SCENE_COINS} coins.${opened}`
-    : 'The whole woodland and the lands beyond are back to life. Keep playing to collect coins and stickers.';
+    : 'The whole woodland and all the lands beyond are back to life. Keep playing to collect coins and stickers.';
   $('next-scene').hidden = !more;
   playEffect('win');
   $('scene-done').showModal();
@@ -144,7 +144,9 @@ function showSceneDone() {
 const albumOf = (scene) => ALBUMS.findIndex(({ scenes }) => scenes.includes(scene));
 
 function renderAlbum(album) {
-  showTabs($('album-tabs'), ALBUMS.map(({ name }) => name), album, renderAlbum);
+  $('album-title').textContent = ALBUMS[album].name;
+  showTabs($('album-tabs'), ALBUMS.map((_, i) => `${i + 1}`), album, renderAlbum);
+  ALBUMS.forEach(({ name }, i) => $('album-tabs').children[i].setAttribute('aria-label', name));
   $('album-list').replaceChildren(...ALBUMS[album].scenes.map((scene) => {
     const view = document.createElement('span');
     view.className = 'view';
@@ -218,7 +220,7 @@ for (const kind of ['music', 'effects']) {
   });
 }
 document.addEventListener('click', ({ target }) => {
-  if (target.closest('button:not(.card, #undo, #take-back)')) playEffect('tap');
+  if (target.closest('button:not(.card)')) playEffect('tap');
 });
 for (const id of ['rules-button', 'home-rules']) $(id).addEventListener('click', () => $('rules').showModal());
 

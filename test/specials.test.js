@@ -63,7 +63,5 @@ describe('special cards', { concurrency: 4 }, () => {
     await playUntil(page, game, () => jars() === 0);
     await page.locator('#thicket').waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
-    await page.click('#undo');
-    assert.equal(await page.innerText('#thicket .badge'), '1');
   });
 });

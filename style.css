@@ -76,10 +76,10 @@ button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
   width: 1.3em;
   height: 1.3em;
   margin-right: .25em;
-  background: url("assets/icons/coin.svg?v=fa6b8f157d") center / contain no-repeat;
+  background: url("assets/icons/coin.svg?v=a3b49deeeb") center / contain no-repeat;
   content: "";
 }
-#home .stars::before, dialog .stars::before { background-image: url("assets/icons/star.svg?v=fa6b8f157d"); }
+#home .stars::before, dialog .stars::before { background-image: url("assets/icons/star.svg?v=a3b49deeeb"); }
 button > .coins { margin-left: .5em; }
 
 /* Slots for the cards of a streak, then what completing it earns. */
@@ -99,9 +99,9 @@ button > .coins { margin-left: .5em; }
 
 /* Pictures of rewards, in the meter and on their way to where they go. */
 .icon { display: inline-block; width: 1.6em; height: 1.6em; background: center / contain no-repeat; }
-.icon.coins-icon { background-image: url("assets/icons/coin.svg?v=fa6b8f157d"); }
-.icon.wild-icon { background-image: url("assets/icons/ruby.svg?v=fa6b8f157d"); }
-.icon.card-icon { background-image: url("assets/cards/back.svg?v=fa6b8f157d"); }
+.icon.coins-icon { background-image: url("assets/icons/coin.svg?v=a3b49deeeb"); }
+.icon.wild-icon { background-image: url("assets/icons/ruby.svg?v=a3b49deeeb"); }
+.icon.card-icon { background-image: url("assets/cards/back.svg?v=a3b49deeeb"); }
 .flying { position: fixed; z-index: 5; pointer-events: none; }
 
 #table { container-type: size; display: grid; place-content: center; margin: 10px 8px; }
@@ -136,12 +136,12 @@ button > .coins { margin-left: .5em; }
 .card:is(.wild, .bonus, .key, .jar)::before {
   position: absolute;
   inset: 12% 12% 30%;
-  background: url("assets/icons/ruby.svg?v=fa6b8f157d") center / contain no-repeat;
+  background: url("assets/icons/ruby.svg?v=a3b49deeeb") center / contain no-repeat;
   content: "";
 }
-.card.bonus::before { background-image: url("assets/icons/sapphire.svg?v=fa6b8f157d"); }
-.card.key::before { inset: 6% 12% auto; height: 26%; background-image: url("assets/specials/key.webp?v=fa6b8f157d"); }
-.card.jar::before { inset: 5% 12% auto; height: 60%; background-image: url("assets/specials/jar.webp?v=fa6b8f157d"); }
+.card.bonus::before { background-image: url("assets/icons/sapphire.svg?v=a3b49deeeb"); }
+.card.key::before { inset: 6% 12% auto; height: 26%; background-image: url("assets/specials/key.webp?v=a3b49deeeb"); }
+.card.jar::before { inset: 5% 12% auto; height: 60%; background-image: url("assets/specials/jar.webp?v=a3b49deeeb"); }
 .card.bonus::after {
   position: absolute;
   inset: auto 0 6%;
@@ -156,7 +156,7 @@ button > .coins { margin-left: .5em; }
 #board .locked::before {
   position: absolute;
   inset: 22% 20%;
-  background: url("assets/specials/lock.webp?v=fa6b8f157d") center / contain no-repeat;
+  background: url("assets/specials/lock.webp?v=a3b49deeeb") center / contain no-repeat;
   content: "";
 }
 /* The way a runner goes. */
@@ -184,12 +184,12 @@ button > .coins { margin-left: .5em; }
   top: calc(var(--unit) * (var(--y) - .15));
   width: calc(var(--unit) * (var(--width) + .3));
   height: calc(var(--unit) * (var(--height) + .3));
-  background: url("assets/specials/thicket.webp?v=fa6b8f157d") center / 100% 100% no-repeat;
+  background: url("assets/specials/thicket.webp?v=a3b49deeeb") center / 100% 100% no-repeat;
   filter: drop-shadow(0 2px 6px #0009);
   pointer-events: none;
 }
 #thicket .badge { inset: 45% 0 auto; display: flex; align-items: center; justify-content: center; padding: .2em .7em; font-size: 1.1em; }
-#thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp?v=fa6b8f157d") center / contain no-repeat; content: ""; }
+#thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp?v=a3b49deeeb") center / contain no-repeat; content: ""; }
 
 footer { padding: 6px 12px 12px; background: #0b2239a6; }
 #status { min-height: 1.3em; margin-bottom: 6px; text-align: center; }
@@ -201,8 +201,6 @@ footer { padding: 6px 12px 12px; background: #0b2239a6; }
 #stock, #wild { position: relative; }
 #stock.empty { background-image: none !important; box-shadow: inset 0 0 0 2px #ffffff66; }
 #wild:disabled { opacity: .5; }
-#undo { display: grid; place-content: center; justify-items: center; min-width: 4em; }
-#hand #undo > .coins { margin: 0; font-size: .85em; }
 .badge {
   position: absolute;
   inset: auto 0 6%;
@@ -289,16 +287,18 @@ dialog h3 { margin: 14px 0 4px; font-size: 1.05rem; }
 .tabs button { padding: 4px 10px; font-size: .85rem; }
 .tabs [aria-pressed="false"] { background: #e2e8f0; color: #1c1917; }
 
-:is(#gift, #stickers) { text-align: center; }
+:is(#gift, #stickers, #pack) { text-align: center; }
 #gift-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 12px; padding: 0; list-style: none; }
 .gift-day { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 2px; border: 2px solid transparent; border-radius: 10px; background: #e2e8f0; font-size: .9rem; }
 .gift-day:last-child { grid-column: span 2; }
 .gift-day.claimed { opacity: .45; }
 .gift-day.next { border-color: #b45309; background: #fef3c7; }
 :is(.packs, .tokens) { display: inline-flex; align-items: center; font-weight: 600; }
-:is(.packs, .tokens)::before { width: 1.2em; height: 1.2em; margin-right: .25em; background: url("assets/stickers/pack.webp?v=fa6b8f157d") center / contain no-repeat; content: ""; }
-.tokens::before { background-image: url("assets/icons/sapphire.svg?v=fa6b8f157d"); }
+:is(.packs, .tokens)::before { width: 1.2em; height: 1.2em; margin-right: .25em; background: url("assets/stickers/pack.webp?v=a3b49deeeb") center / contain no-repeat; content: ""; }
+.tokens::before { background-image: url("assets/icons/sapphire.svg?v=a3b49deeeb"); }
 
+#set-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
+#set-tabs button { justify-content: center; padding: 2px; font-size: .75rem; line-height: 1.2; white-space: pre-line; }
 #stickers form { align-items: center; }
 #sticker-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #sticker-list > * { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 5px 2px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f1f5f9; color: #1c1917; font-size: .8rem; }
@@ -306,12 +306,15 @@ dialog h3 { margin: 14px 0 4px; font-size: 1.05rem; }
 .sticker img { width: 60px; height: 52px; object-fit: contain; }
 .missing img { filter: brightness(0); opacity: .25; }
 .rarity { color: #b45309; font-size: .7rem; letter-spacing: 1px; }
-#opened { display: flex; justify-content: center; gap: 20px; margin-top: 8px; }
-#sticker-news { margin-top: 6px; font-weight: 600; }
-#sticker-news:empty { display: none; }
+#opened { display: flex; justify-content: center; gap: 20px; }
+#opened .sticker { font-size: 1rem; }
+#opened img { width: 120px; height: 104px; }
+:is(#sticker-news, #pack-news) { margin-top: 6px; font-weight: 600; }
+:is(#sticker-news, #pack-news):empty { display: none; }
 
 @media (orientation: landscape) and (max-height: 600px) {
   #stickers { width: min(44rem, calc(100vw - 24px)); }
+  #set-tabs { grid-template-columns: repeat(8, 1fr); }
   #sticker-list { grid-template-columns: repeat(6, 1fr); }
   .sticker img { width: 44px; height: 38px; }
   #gift { width: min(38rem, calc(100vw - 24px)); }

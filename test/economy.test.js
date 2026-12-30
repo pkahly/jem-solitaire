@@ -1,12 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
-
-test('the first undo is free', () => {
-  assert.equal(undoCost(0), 0);
-  assert.ok(undoCost(1) > 0);
-  assert.equal(undoCost(5), undoCost(1));
-});
+import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, wildCost } from '../src/economy.js';
 
 test('wild cards and restocks cost more each time', () => {
   for (const cost of [wildCost, restockCost]) {
@@ -14,6 +8,11 @@ test('wild cards and restocks cost more each time', () => {
     assert.ok(cost(1) > cost(0));
     assert.ok(cost(2) > cost(1));
   }
+});
+
+test('buying a way out costs more than winning a level pays', () => {
+  for (const cost of [wildCost, restockCost]) assert.ok(cost(0) > payout(0, 1).total);
+  assert.ok(START_COINS >= entryCost(0, 1) + restockCost(0), 'a new player can try either');
 });
 
 test('each card left in the draw pile adds to the payout', () => {

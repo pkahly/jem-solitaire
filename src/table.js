@@ -1,10 +1,10 @@
 /** The screen of a level: its board, streak and hand. */
 import { assetUrl } from './assets.js';
 import { cardName, makeDeck } from './deck.js';
-import { payout, restockCost, streakCoins, undoCost, wildCost } from './economy.js';
+import { payout, restockCost, streakCoins, wildCost } from './economy.js';
 import {
-  bonusSize, canPlay, canPlayWild, canRestock, canUndo, draw, hasMatch, isItem, isLost, isOpen, isWon, nextReward,
-  play, playWild, restock, undo, WILD,
+  bonusSize, canPlay, canPlayWild, canRestock, draw, isItem, isLost, isOpen, isStuck, isWon, nextReward, play,
+  playWild, restock, WILD,
 } from './game.js';
 import { sizeOf } from './levels.js';
 import { $, fadeOut, flip, flyFrom, send, shake, showCost } from './page.js';
@@ -27,6 +27,8 @@ let game = null;
 let onChange;
 /** The board's buttons, by position. */
 let cards = [];
+/** How many moves were made on this page. */
+let moves = 0;
 
 /** Shows a card, its back (`back`), or nothing (undefined). */
 function paint(element, face) {
@@ -70,7 +72,7 @@ function sendItem(face, from) {
 
 function statusText() {
   if (isWon(game)) return 'Level cleared!';
-  if (hasMatch(game) || game.stock.length > 0) return '';
+  if (!isStuck(game)) return '';
   return game.wilds > 0 ? 'Play your wild card.' : 'Out of cards.';
 }
 
@@ -146,8 +148,8 @@ function renderStreak() {
 function renderHand() {
   paint($('current'), game.current);
   $('current').setAttribute('aria-label', `Current card: ${currentName()}`);
-  paint($('previous'), game.past.at(-1)?.current);
-  $('previous').hidden = game.past.length === 0;
+  paint($('previous'), game.previous);
+  $('previous').hidden = !game.previous;
 
   const left = game.stock.length;
   $('stock').classList.toggle('empty', left === 0);
@@ -160,9 +162,6 @@ function renderHand() {
   $('wild').setAttribute('aria-label', game.wilds > 0 ? `Play a wild card: ${game.wilds} left` : `Buy a wild card for ${price} coins`);
   $('wild-badge').textContent = game.wilds > 0 ? `×${game.wilds}` : price;
   $('wild-badge').classList.toggle('coins', game.wilds === 0);
-
-  $('undo').disabled = !canUndo(game);
-  showCost($('undo-cost'), undoCost(game.undos));
 }
 
 function render() {
@@ -179,27 +178,29 @@ function render() {
 function showResult() {
   if ($('result').open) return;
   const won = isWon(game);
+  const stuck = isStuck(game);
   const lost = isLost(game);
+  const { wilds } = game;
   if (won) {
     const { win, leftover, total } = payout(game.stock.length, game.multiplier);
     $('result-title').textContent = 'Level cleared!';
     $('result-text').textContent = game.multiplier === 0 ? `Coins earned: ${total}`
       : `Sticker pack: 1\nWin: ${win}\nCards left: ${game.stock.length} for ${leftover}\nCoins earned: ${total}`;
   } else {
-    $('result-title').textContent = lost ? 'Out of cards' : 'The draw pile is empty';
-    $('result-text').textContent = `Cards left on the board: ${game.board.filter(Boolean).length}\nYour coins: ${game.coins}`;
+    $('result-title').textContent = stuck ? 'Out of cards' : 'The draw pile is empty';
+    const hint = wilds > 0 ? `You still have ${wilds === 1 ? 'a wild card' : `${wilds} wild cards`} to play!\n` : '';
+    $('result-text').textContent = `${hint}Cards left on the board: ${game.board.filter(Boolean).length}\nYour coins: ${game.coins}`;
   }
   $('star').hidden = !won || game.multiplier === 0;
   $('finish').hidden = !won;
-  for (const id of ['restock', 'take-back', 'give-up']) $(id).hidden = won;
-  $('buy-wild').hidden = !lost;
+  for (const id of ['restock', 'give-up']) $(id).hidden = won;
+  $('buy-wild').hidden = won || (!lost && wilds === 0);
   $('keep-playing').hidden = won || lost;
   $('restock').disabled = !canRestock(game);
   $('buy-wild').disabled = !canPlayWild(game);
-  $('take-back').disabled = !canUndo(game);
   showCost($('restock-cost'), restockCost(game.restocks));
-  showCost($('buy-wild-cost'), wildCost(game.wildsBought));
-  showCost($('take-back-cost'), undoCost(game.undos));
+  $('buy-wild-action').textContent = wilds > 0 ? 'Play your wild card' : 'Wild card';
+  showCost($('buy-wild-cost'), wilds > 0 ? 0 : wildCost(game.wildsBought));
   if (won || lost) playEffect(won ? 'win' : 'lose');
   $('result').showModal();
 }
@@ -233,9 +234,9 @@ async function move(change, from, effect) {
 
   // The result waits for the card to land, unless something else happened meanwhile.
   const moved = game;
-  const moves = game.past.length;
+  const count = ++moves;
   await flyFrom($('current'), from).finished;
-  if (game === moved && moved.past.length === moves && (isWon(game) || isLost(game))) showResult();
+  if (game === moved && moves === count && (isWon(game) || isStuck(game))) showResult();
 }
 
 function tapCard(index) {
@@ -279,7 +280,7 @@ export function openTable(shown, changed) {
   $('stake').textContent = game.multiplier === 0 ? 'Practice' : `×${game.multiplier}`;
   $('stake').hidden = game.multiplier === 1;
   render();
-  if (isLost(game)) showResult();
+  if (isStuck(game)) showResult();
 }
 
 export function closeTable() {
@@ -297,12 +298,6 @@ function closeAnd(change) {
 
 const tapWild = () => move(() => playWild(game), $('wild').getBoundingClientRect(), 'wild');
 
-for (const id of ['undo', 'take-back']) {
-  $(id).addEventListener('click', () => {
-    playEffect('undo');
-    closeAnd(undo);
-  });
-}
 $('restock').addEventListener('click', () => closeAnd(restock));
 $('keep-playing').addEventListener('click', () => closeAnd());
 $('buy-wild').addEventListener('click', () => {

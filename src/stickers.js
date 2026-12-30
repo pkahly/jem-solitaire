@@ -17,6 +17,10 @@ export const SETS = [
   makeSet('Village', { cook: 'Cook', gnome: 'Gnome', greeter: 'Greeter', scarecrow: 'Scarecrow', crafter: 'Crafter', butler: 'Butler' }),
   makeSet('Wild', { cactus: 'Cactus', crab: 'Crab', squid: 'Squid', bat: 'Winged boar', bear: 'Bear', firefly: 'Firefly' }),
   makeSet('Far Lands', { rock: 'Old rock', snow_bear: 'Snow bear', yeti: 'Yeti', ghost: 'Ghost', phantom: 'Phantom', dragon_flower: 'Dragon flower' }),
+  makeSet('Travelers', { dust_bunny: 'Dust bunny', explorer: 'Explorer', bandit: 'Bandit', ranger: 'Ranger', smuggler: 'Smuggler', rook: 'Rook' }),
+  makeSet('Spirits', { root_spirit: 'Root spirit', stone_face: 'Stone face', horned_cook: 'Horned cook', mushroom_spirit: 'Mushroom spirit', old_lady: 'Old lady', ember_spirit: 'Ember spirit' }),
+  makeSet('Picnic', { apples: 'Apples', cheese: 'Cheese', waffle: 'Waffle', popcorn: 'Popcorn', pi: 'Pi pie', rainbow_ice: 'Rainbow ice' }),
+  makeSet('Treasures', { conch: 'Conch', chocolate_hare: 'Chocolate hare', carved_cube: 'Carved cube', crown: 'Crown', sun_trophy: 'Sun trophy', gem_trophy: 'Gem trophy' }),
 ];
 
 export const STICKERS = SETS.flatMap(({ stickers }) => stickers);

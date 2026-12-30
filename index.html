@@ -4,34 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1d4b7a">
-  <meta name="assets-version" content="fa6b8f157d">
+  <meta name="assets-version" content="a3b49deeeb">
   <title>Jem Solitaire</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=be80d67b28">
+  <link rel="stylesheet" href="style.css?v=afce8dd647">
   <script type="importmap">
     { "imports": {
-      "./src/assets.js": "./src/assets.js?v=be80d67b28",
-      "./src/deck.js": "./src/deck.js?v=be80d67b28",
-      "./src/economy.js": "./src/economy.js?v=be80d67b28",
-      "./src/game.js": "./src/game.js?v=be80d67b28",
-      "./src/gifts.js": "./src/gifts.js?v=be80d67b28",
-      "./src/levels.js": "./src/levels.js?v=be80d67b28",
-      "./src/page.js": "./src/page.js?v=be80d67b28",
-      "./src/progress.js": "./src/progress.js?v=be80d67b28",
-      "./src/rewards.js": "./src/rewards.js?v=be80d67b28",
-      "./src/scenes.js": "./src/scenes.js?v=be80d67b28",
-      "./src/solver.js": "./src/solver.js?v=be80d67b28",
-      "./src/sound.js": "./src/sound.js?v=be80d67b28",
-      "./src/stage.js": "./src/stage.js?v=be80d67b28",
-      "./src/stickers.js": "./src/stickers.js?v=be80d67b28",
-      "./src/store.js": "./src/store.js?v=be80d67b28",
-      "./src/table.js": "./src/table.js?v=be80d67b28",
-      "./src/update.js": "./src/update.js?v=be80d67b28"
+      "./src/assets.js": "./src/assets.js?v=afce8dd647",
+      "./src/deck.js": "./src/deck.js?v=afce8dd647",
+      "./src/economy.js": "./src/economy.js?v=afce8dd647",
+      "./src/game.js": "./src/game.js?v=afce8dd647",
+      "./src/gifts.js": "./src/gifts.js?v=afce8dd647",
+      "./src/levels.js": "./src/levels.js?v=afce8dd647",
+      "./src/page.js": "./src/page.js?v=afce8dd647",
+      "./src/progress.js": "./src/progress.js?v=afce8dd647",
+      "./src/rewards.js": "./src/rewards.js?v=afce8dd647",
+      "./src/scenes.js": "./src/scenes.js?v=afce8dd647",
+      "./src/solver.js": "./src/solver.js?v=afce8dd647",
+      "./src/sound.js": "./src/sound.js?v=afce8dd647",
+      "./src/stage.js": "./src/stage.js?v=afce8dd647",
+      "./src/stickers.js": "./src/stickers.js?v=afce8dd647",
+      "./src/store.js": "./src/store.js?v=afce8dd647",
+      "./src/table.js": "./src/table.js?v=afce8dd647",
+      "./src/update.js": "./src/update.js?v=afce8dd647"
     } }
   </script>
-  <script type="module" src="src/ui.js?v=be80d67b28"></script>
+  <script type="module" src="src/ui.js?v=afce8dd647"></script>
 </head>
 <body>
   <div id="scene" class="view" aria-hidden="true"></div>
@@ -84,7 +84,6 @@
           <span id="current" class="card" role="img"></span>
         </div>
         <button id="wild" type="button" class="card wild"><span id="wild-badge" class="badge"></span></button>
-        <button id="undo" type="button">Undo<span id="undo-cost" class="coins"></span></button>
       </div>
     </footer>
   </section>
@@ -123,7 +122,7 @@
   </dialog>
 
   <dialog id="album" aria-labelledby="album-title">
-    <h2 id="album-title">Album</h2>
+    <h2 id="album-title"></h2>
     <div id="album-tabs" class="tabs"></div>
     <form method="dialog">
       <div id="album-list"></div>
@@ -146,10 +145,19 @@
     <div id="set-tabs" class="tabs"></div>
     <div id="sticker-list"></div>
     <p id="sticker-news" role="status"></p>
-    <div id="opened"></div>
     <form method="dialog">
       <span id="tokens" class="tokens" role="img" aria-label="Tokens"></span>
       <button id="open-pack" type="button"></button>
+      <button class="close">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="pack" aria-labelledby="pack-title">
+    <h2 id="pack-title">In this pack</h2>
+    <div id="opened"></div>
+    <p id="pack-news"></p>
+    <form method="dialog">
+      <button id="open-next" type="button"></button>
       <button class="close">Close</button>
     </form>
   </dialog>
@@ -161,8 +169,7 @@
     <form method="dialog">
       <button id="finish" type="button">Continue</button>
       <button id="restock" type="button">5 more cards<span id="restock-cost" class="coins"></span></button>
-      <button id="buy-wild" type="button">Wild card<span id="buy-wild-cost" class="coins"></span></button>
-      <button id="take-back" type="button">Undo<span id="take-back-cost" class="coins"></span></button>
+      <button id="buy-wild" type="button"><span id="buy-wild-action"></span><span id="buy-wild-cost" class="coins"></span></button>
       <button id="give-up" type="button">Give up</button>
       <button id="keep-playing" type="button">Keep playing</button>
     </form>
@@ -189,12 +196,11 @@
       <li>Cards left in the draw pile when you win pay extra coins.</li>
       <li>Entering a level costs coins. Winning it earns a star to restore the woodland with.</li>
       <li>Each win also earns a sticker pack. Duplicates become tokens, which buy stickers you are missing.</li>
-      <li>The first undo in a level is free.</li>
     </ul>
     <p>Every deal can be won without buying anything.</p>
     <h3>Credits</h3>
     <p>Music: “Enchanted Valley” and “Fireflies and Stardust” by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>, with the volume changed.</p>
-    <p>Art from Glitch by Tiny Speck, cards by Adrian Kennard, sounds by Kenney.</p>
+    <p>Art from Glitch by Tiny Speck, and backgrounds by <a href="https://craftpix.net">CraftPix.net</a>, licensed under <a href="https://opengameart.org/content/oga-by-30-faq">OGA-BY 3.0</a>, with layers merged, cropped and resized. Cards by Adrian Kennard, sounds by Kenney.</p>
     <form method="dialog"><button class="close">Close</button></form>
   </dialog>
 </body>

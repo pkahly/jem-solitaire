@@ -51,9 +51,43 @@ describe('rewards', { concurrency: 4 }, () => {
     const { page } = await openHome(t, { saved: { packs: 1, stickers: STICKERS.map(({ id }) => id) } });
     await page.click('#stickers-button');
     await page.click('#open-pack');
+    await page.locator('#pack[open]').waitFor();
     const earned = await page.locator('#opened .tokens').allInnerTexts();
     assert.equal(earned.length, PACK_SIZE);
     assert.equal(Number(await page.innerText('#tokens')), earned.reduce((sum, value) => sum + Number(value), 0));
+  });
+
+  test('opening a pack shows what was inside in its own dialog', async (t) => {
+    const { page, errors } = await openHome(t, { saved: { packs: 2 } });
+    await page.click('#stickers-button');
+    assert.equal(await page.isVisible('#pack'), false);
+    await page.click('#open-pack');
+    await page.locator('#pack[open]').waitFor();
+    const owned = await page.evaluate(() => JSON.parse(localStorage.getItem('jem-solitaire')).stickers);
+    const shown = await page.locator('#opened .sticker').allInnerTexts();
+    assert.equal(shown.length, PACK_SIZE);
+    for (const { id, name } of STICKERS.filter((sticker) => owned.includes(sticker.id))) {
+      assert.ok(shown.some((words) => words.includes(name) && words.includes('New!')), id);
+    }
+    assert.equal(await page.locator('#opened .rarity').count(), PACK_SIZE);
+    await page.click('#open-next');
+    assert.equal(await page.locator('#opened .sticker').count(), PACK_SIZE);
+    assert.equal(await page.isVisible('#open-next'), false, 'no packs are left');
+    await page.click('#pack .close');
+    assert.ok(await page.isVisible('#stickers'));
+    assert.equal(await page.isEnabled('#open-pack'), false);
+    assert.deepEqual(errors, []);
+  });
+
+  test('a pack that completes a set says so', async (t) => {
+    const missing = STICKERS.filter(({ rarity }) => rarity === 1);
+    const { page } = await openHome(t, {
+      saved: { packs: 60, stickers: STICKERS.filter((sticker) => !missing.includes(sticker)).map(({ id }) => id) },
+    });
+    await page.click('#stickers-button');
+    await page.click('#open-pack');
+    while (!await page.innerText('#pack-news')) await page.click('#open-next');
+    assert.match(await page.innerText('#pack-news'), /set complete/i);
   });
 
   test('packs are opened into the sticker book', async (t) => {

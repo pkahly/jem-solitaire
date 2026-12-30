@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { canPlay, hasMatch, isOpen } from '../src/game.js';
+import { canPlay, draw, hasMatch, isOpen } from '../src/game.js';
 import { solve } from '../src/solver.js';
 import { cardAt, move, open, openHome, seedLostByDrawing } from './browser.js';
 import { EFFECTS, MUSIC } from '../src/sound.js';
@@ -59,14 +59,11 @@ describe('sound', { concurrency: 4 }, () => {
   test('moves can be heard', async (t) => {
     const { page, game } = await open(t);
     await page.waitForFunction(() => window.played.length > 0);
-    const first = solve(game)[0];
     await page.click('#stock');
     await waitForSound(page, 'draw');
-    await page.click('#undo');
-    await waitForSound(page, 'undo');
-    assert.ok(first === null || hasMatch(game));
-    if (first === null) return;
-    await page.click(`#board [data-index="${first}"]`);
+    draw(game);
+    while (!hasMatch(game)) await move(page, game, null);
+    await move(page, game, game.board.findIndex((_, i) => canPlay(game, i)));
     await waitForSound(page, 'play');
   });
 

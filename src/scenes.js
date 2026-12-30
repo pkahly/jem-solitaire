@@ -202,9 +202,205 @@ const BEYOND = [
   },
 ];
 
+const ENCHANTED = [
+  {
+    id: 'lagoon',
+    name: 'Palm Lagoon',
+    tasks: [
+      { name: 'Brighten the sky', cost: 1, layers: ['sky'] },
+      { name: 'Fill the lagoon', cost: 1, layers: ['far'] },
+      {
+        name: 'Tend the palm village',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'starfruit', x: 39.5, y: 88, width: 4 }],
+      },
+      {
+        name: 'Meet the tool seller and the caterpillar',
+        cost: 2,
+        objects: [{ image: 'tool_vendor', x: 54, y: 88, width: 5 }, { image: 'caterpillar', x: 45.5, y: 88, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'violet',
+    name: 'Violet Wood',
+    tasks: [
+      { name: 'Tint the dusk', cost: 1, layers: ['sky'] },
+      { name: 'Raise the shadowy trees', cost: 1, layers: ['far'] },
+      {
+        name: 'Light the dancing trees',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'firefly_hive', x: 40.5, y: 88, width: 7 }],
+      },
+      {
+        name: 'Greet the ghost and the butterfly',
+        cost: 2,
+        objects: [{ image: 'ghost', x: 54, y: 86, width: 4.5 }, { image: 'butterfly', x: 47, y: 56, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'swamp',
+    name: 'Tangled Swamp',
+    tasks: [
+      { name: 'Clear the fog', cost: 1, layers: ['sky'] },
+      { name: 'Straighten the old trunks', cost: 1, layers: ['far'] },
+      {
+        name: 'Freshen the water',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'sign', x: 39.5, y: 88, width: 4.5 }],
+      },
+      {
+        name: 'Visit the knitter and her hen',
+        cost: 2,
+        objects: [{ image: 'grandmother', x: 53, y: 88, width: 7 }, { image: 'chicken', x: 45.5, y: 88, width: 4 }],
+      },
+    ],
+  },
+  {
+    id: 'hollow',
+    name: 'Toadstool Hollow',
+    tasks: [
+      { name: 'Let the light in', cost: 1, layers: ['sky'] },
+      { name: 'Grow the tall trees', cost: 1, layers: ['far'] },
+      {
+        name: 'Paint the toadstools',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'daisy', x: 39, y: 88, width: 3.5 }, { image: 'fern', x: 61, y: 88, width: 5 }],
+      },
+      {
+        name: 'Welcome the lizard and the frog',
+        cost: 2,
+        objects: [{ image: 'lizard', x: 54, y: 88, width: 8 }, { image: 'myopic_frog', x: 45.5, y: 88, width: 6 }],
+      },
+    ],
+  },
+  {
+    id: 'falls',
+    name: 'Twilight Falls',
+    tasks: [
+      { name: 'Hang the stars', cost: 1, layers: ['sky'] },
+      { name: 'Start the waterfalls', cost: 1, layers: ['far'] },
+      {
+        name: 'Color the shores',
+        cost: 2,
+        layers: ['near'],
+      },
+      {
+        name: 'Call the salmon and the squid',
+        cost: 2,
+        objects: [{ image: 'salmon', x: 44.5, y: 74, width: 8 }, { image: 'squid', x: 54.5, y: 80, width: 5 }],
+      },
+    ],
+  },
+];
+
+const SANDS = [
+  {
+    id: 'canyon',
+    name: 'Painted Canyon',
+    tasks: [
+      { name: 'Warm the sunset', cost: 1, layers: ['sky'] },
+      { name: 'Carve the canyon', cost: 1, layers: ['far'] },
+      {
+        name: 'Make the desert bloom',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'sign', x: 39.5, y: 88, width: 4.5 }],
+      },
+      {
+        name: 'Meet the cactus and the smuggler',
+        cost: 2,
+        objects: [{ image: 'cactus', x: 46, y: 88, width: 8 }, { image: 'smuggler', x: 54.5, y: 88, width: 7 }],
+      },
+    ],
+  },
+  {
+    id: 'dunes',
+    name: 'Blooming Dunes',
+    tasks: [
+      { name: 'Cool the sky', cost: 1, layers: ['sky'] },
+      { name: 'Shape the great dune', cost: 1, layers: ['far'] },
+      {
+        name: 'Water the cactus field',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'hay', x: 61, y: 88, width: 5 }],
+      },
+      {
+        name: 'Welcome the robot and the horse',
+        cost: 2,
+        objects: [{ image: 'robot', x: 45, y: 88, width: 6.5 }, { image: 'horse', x: 54, y: 88, width: 7 }],
+      },
+    ],
+  },
+  {
+    id: 'ruins',
+    name: 'Buried Ruins',
+    tasks: [
+      { name: 'Calm the storm', cost: 1, layers: ['sky'] },
+      { name: 'Smooth the sand', cost: 1, layers: ['far'] },
+      {
+        name: 'Uncover the ruins',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'crystal', x: 39.5, y: 88, width: 4 }, { image: 'carved_cube', x: 61, y: 88, width: 4 }],
+      },
+      {
+        name: 'Greet the trader and the pig',
+        cost: 2,
+        objects: [{ image: 'trader', x: 53.5, y: 88, width: 7 }, { image: 'piggy', x: 46, y: 88, width: 7.5 }],
+      },
+    ],
+  },
+  {
+    id: 'sands',
+    name: 'Sunny Sands',
+    tasks: [
+      { name: 'Clear the noon sky', cost: 1, layers: ['sky'] },
+      { name: 'Polish the white rocks', cost: 1, layers: ['far'] },
+      {
+        name: 'Rake the golden sand',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'conch', x: 39.5, y: 86, width: 4 }, { image: 'beachball', x: 60.5, y: 86, width: 4.5 }],
+      },
+      {
+        name: 'Invite the crab and the chick',
+        cost: 2,
+        objects: [{ image: 'crab', x: 46, y: 88, width: 7 }, { image: 'chick', x: 54, y: 87, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'lake',
+    name: 'Mirror Lake',
+    tasks: [
+      { name: 'Gather the clouds', cost: 1, layers: ['sky'] },
+      { name: 'Raise the far peaks', cost: 1, layers: ['far'] },
+      {
+        name: 'Fill the lake',
+        cost: 2,
+        layers: ['near'],
+      },
+      {
+        name: 'Welcome the flamingos and the butterfly',
+        cost: 2,
+        objects: [{ image: 'flamingo', x: 46, y: 88, width: 7.5 }, { image: 'butterfly', x: 54, y: 60, width: 4.5 }],
+      },
+    ],
+  },
+];
+
 export const ALBUMS = [
   { name: 'The Faded Woodland', scenes: WOODLAND },
   { name: 'Beyond the Woods', scenes: BEYOND },
+  { name: 'The Enchanted Forest', scenes: ENCHANTED },
+  { name: 'Sands and Summits', scenes: SANDS },
 ];
 
 /** All scenes, in the order they are restored. */

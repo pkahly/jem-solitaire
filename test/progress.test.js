@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, SCENE_COINS, START_COINS } from '../src/economy.js';
-import { draw, isWon, play, undo } from '../src/game.js';
+import { draw, isWon, play } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import {
   buySticker, canClaimGift, canDoTask, canEnter, claimGift, openPack, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, newProgress, nextScene, record, save,
@@ -193,7 +193,15 @@ test('a saved game must have the special cards of its layout', () => {
   assert.equal(load(store).game, null);
 });
 
-test('coins earned outside a level under way last, even after an undo', () => {
+test('a level saved with moves to take back can be continued without them', () => {
+  const progress = newProgress();
+  enter(progress, 1, rng());
+  const { previous, ...game } = progress.game;
+  const store = memoryStore(JSON.stringify({ version: 1, ...progress, game: { ...game, undos: 1, past: [{ current: '5H' }] } }));
+  assert.deepEqual(load(store), progress);
+});
+
+test('coins earned outside a level under way last', () => {
   const progress = { ...newProgress(), stars: 30 };
   enter(progress, 1, rng());
   draw(progress.game);
@@ -201,7 +209,7 @@ test('coins earned outside a level under way last, even after an undo', () => {
   const before = progress.coins;
   for (const i of SCENES[0].tasks.keys()) doTask(progress, i);
   assert.equal(progress.coins, before + SCENE_COINS);
-  undo(progress.game);
+  draw(progress.game);
   record(progress);
   assert.equal(progress.coins, before + SCENE_COINS);
 });
