@@ -48,6 +48,54 @@ describe('updates', { concurrency: 4 }, () => {
     assert.equal(loads.count, 0);
   });
 
+  test('an outdated game keeps running when the connection is lost before the end of a level', async (t) => {
+    const { page } = await open(t);
+    await release(page);
+    await returnToPage(page);
+    await page.waitForTimeout(300);
+    await page.unrouteAll();
+    await page.context().setOffline(true);
+    await page.click('#leave');
+    await page.waitForTimeout(500);
+    assert.ok(await page.isVisible('#play'));
+  });
+
+  test('an outdated game waits while a scene of the album is viewed', async (t) => {
+    const { page } = await openHome(t, { level: 10, scene: 1 });
+    await page.click('#album-button');
+    await page.click('#album-list button >> nth=0');
+    const loads = await release(page);
+    await returnToPage(page);
+    await page.waitForTimeout(500);
+    assert.equal(loads.count, 0);
+    await Promise.all([page.waitForEvent('load'), page.click('#view-back')]);
+  });
+
+  test('an outdated game waits until a task is shown', async (t) => {
+    const { page } = await openHome(t, { level: 10, reducedMotion: 'no-preference' });
+    const loads = await release(page);
+    await page.click('#tasks-button');
+    await page.click('#task-list button >> nth=0');
+    await returnToPage(page);
+    await page.waitForTimeout(500);
+    assert.equal(loads.count, 0);
+    await page.waitForEvent('load');
+  });
+
+  test('a reload that got the old version is tried again later', async (t) => {
+    const { page } = await openHome(t);
+    const start = new Date(2027, 0, 5, 12);
+    await page.clock.setFixedTime(start);
+    const loads = await release(page);
+    await Promise.all([page.waitForEvent('load'), returnToPage(page)]);
+    await page.clock.setFixedTime(new Date(start.getTime() + 5 * 60_000));
+    await returnToPage(page);
+    await page.waitForTimeout(500);
+    assert.equal(loads.count, 1);
+    await page.clock.setFixedTime(new Date(start.getTime() + 11 * 60_000));
+    await Promise.all([page.waitForEvent('load'), returnToPage(page)]);
+  });
+
   test('an error page from the server is not a new version', async (t) => {
     const { page } = await openHome(t);
     let loads = 0;

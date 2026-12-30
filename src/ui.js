@@ -25,6 +25,9 @@ const TIPS = {
   thicket: 'Uncover every firefly jar to clear the thicket.',
 };
 
+/** How many tasks are being shown on the scene. */
+let restoring = 0;
+
 const levelName = () => `Level ${progress.level + 1}`;
 
 function showScreen(id) {
@@ -51,19 +54,17 @@ function showHome() {
   closeTable();
   renderHome();
   showScreen('home');
-  updateWhenIdle();
+  lookForUpdate();
 }
 
-/** Loads a new version of the game, unless that would interrupt something. */
-function updateWhenIdle() {
-  if (!$('home').hidden && !document.querySelector('dialog[open]')) applyUpdate();
-}
+/** Whether the player sees only the home screen, without a dialog. */
+const isHome = () => !$('home').hidden && !document.querySelector('dialog[open]');
 
-/** Looks for a new version whenever the player comes back to the game. */
+/** Looks for a new version of the game, and loads it unless that would interrupt something. */
 async function lookForUpdate() {
   if (document.hidden) return;
   await checkForUpdate();
-  updateWhenIdle();
+  if (isHome() && !$('home').classList.contains('viewing') && restoring === 0) applyUpdate();
 }
 
 function showLevel() {
@@ -120,9 +121,12 @@ async function restoreTask(task) {
   save(progress);
   renderHome();
   playEffect('restore');
+  restoring++;
   await showTask($('scene'), currentScene().tasks[task]);
+  restoring--;
   // Something else may have been opened meanwhile.
-  if (isSceneDone(progress) && !$('home').hidden && !document.querySelector('dialog[open]')) showSceneDone();
+  if (isSceneDone(progress) && isHome()) showSceneDone();
+  else lookForUpdate();
 }
 
 function showSceneDone() {
@@ -173,6 +177,7 @@ function viewScene(scene, done) {
     $('view-back').focus();
   } else {
     drawScene();
+    lookForUpdate();
   }
 }
 
@@ -226,8 +231,11 @@ for (const kind of ['music', 'effects']) showSwitch(kind);
 drawScene();
 // Updates happen on the home screen, so they lead back there.
 const updated = wasUpdated();
-if (progress.game && !updated) showLevel();
-else showHome();
+if (progress.game && !updated) {
+  showLevel();
+  lookForUpdate();
+} else {
+  showHome();
+}
 
 document.addEventListener('visibilitychange', lookForUpdate);
-lookForUpdate();
