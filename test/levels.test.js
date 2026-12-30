@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { coveredBy, LEVELS, sizeOf } from '../src/levels.js';
+
+test('a card is covered by the later cards that overlap it', () => {
+  const covers = coveredBy([{ x: 0.5, y: 0 }, { x: 0, y: 0.7 }, { x: 1, y: 0.7 }]);
+  assert.deepEqual(covers, [[1, 2], [], []]);
+});
+
+test('cards that only touch do not cover each other', () => {
+  assert.deepEqual(coveredBy([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1.4 }]), [[], [], []]);
+});
+
+test('a layout is as large as its cards reach', () => {
+  assert.deepEqual(sizeOf([{ x: 0, y: 0 }, { x: 2.5, y: 0.6 }]), { width: 3.5, height: 2 });
+});
+
+test('there are three levels with different names', () => {
+  assert.equal(LEVELS.length, 3);
+  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 3);
+});
+
+for (const { name, cards, stock } of LEVELS) {
+  test(`${name} fits one deck and a phone's width`, () => {
+    // The current card also comes from the deck. The solver stores the board in 30 bits.
+    assert.ok(cards.length + stock + 1 <= 52);
+    assert.ok(cards.length <= 30);
+    assert.ok(sizeOf(cards).width <= 7);
+  });
+
+  test(`${name} starts at the top left with some cards open and some covered`, () => {
+    assert.equal(Math.min(...cards.map(({ x }) => x)), 0);
+    assert.equal(Math.min(...cards.map(({ y }) => y)), 0);
+    const open = coveredBy(cards).filter((covers) => covers.length === 0);
+    assert.ok(open.length >= 3 && open.length < cards.length);
+  });
+}

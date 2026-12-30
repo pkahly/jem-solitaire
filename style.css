@@ -1,0 +1,117 @@
+:root { --ratio: 1.4; --hand-card: max(48px, 12vmin); font-size: clamp(16px, 1.7vmin, 32px); }
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { height: 100%; }
+
+body {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #2b62a5 url("assets/scenes/meadow.webp") center bottom / cover no-repeat;
+  color: #fff;
+  font: 1rem/1.3 system-ui, sans-serif;
+}
+
+header { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #0b2239a6; }
+h1 { flex: 1; min-width: 0; overflow: hidden; font-size: 1.1rem; text-overflow: ellipsis; white-space: nowrap; }
+
+button, select { font: inherit; touch-action: manipulation; cursor: pointer; }
+button:not(.card), select {
+  min-height: 40px;
+  padding: 4px .75em;
+  border: 1px solid #ffffff80;
+  border-radius: 10px;
+  background: #0b2239;
+  color: inherit;
+}
+button:disabled { cursor: default; }
+button:not(.card):disabled { opacity: .5; }
+:is(button, select):focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
+
+main { container-type: size; display: grid; place-content: center; margin: 10px 8px; }
+
+/* `--columns` and `--rows` give the level's size in card widths. A unit is a card and the gap beside it. */
+#board {
+  --unit: min(100cqw / var(--columns), 100cqh / var(--rows));
+  position: relative;
+  width: calc(var(--unit) * var(--columns));
+  height: calc(var(--unit) * var(--rows));
+}
+#board .card {
+  --card: calc(var(--unit) * .94);
+  position: absolute;
+  left: calc(var(--unit) * (var(--x) + .03));
+  top: calc(var(--unit) * var(--y));
+}
+
+.card {
+  display: block;
+  width: var(--card);
+  height: calc(var(--card) * var(--ratio));
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--card) * .07);
+  background: center / 100% 100% no-repeat;
+  box-shadow: 0 1px 5px #0009;
+}
+
+footer { padding: 6px 12px 12px; background: #0b2239a6; }
+#status { min-height: 1.3em; margin-bottom: 6px; text-align: center; }
+#hand { --card: var(--hand-card); display: flex; align-items: center; justify-content: center; gap: 20px; }
+#hand > * { flex-shrink: 0; }
+#played { position: relative; }
+#previous { position: absolute; inset: 0; }
+#current { position: relative; z-index: 1; }
+#stock { position: relative; }
+#stock:disabled { background-image: none !important; box-shadow: inset 0 0 0 2px #ffffff66; }
+#stock-count {
+  position: absolute;
+  inset: auto 0 6%;
+  width: fit-content;
+  min-width: 2em;
+  margin: 0 auto;
+  border-radius: 1em;
+  background: #0b2239;
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (orientation: portrait) {
+  :root { --hand-card: max(48px, 18vmin); }
+}
+
+/* The title does not fit beside the buttons. */
+@media (max-width: 480px) {
+  h1 { display: none; }
+  #level { flex: 1; min-width: 0; }
+}
+
+/* Wide, short screens have more room beside the board than below it. */
+@media (orientation: landscape) and (max-height: 600px) {
+  :root { --hand-card: clamp(48px, 17vh, 100px); }
+  body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  header { grid-column: 1 / -1; }
+  footer { display: grid; align-content: center; width: 150px; padding: 6px; }
+  #status { min-height: 2.6em; font-size: .85rem; }
+  #hand { flex-wrap: wrap; gap: 10px; }
+}
+
+dialog {
+  width: min(26rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 1.1em;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: #1c1917;
+}
+dialog::backdrop { background: #0007; }
+dialog h2 { margin-bottom: 8px; font-size: 1.3rem; outline: none; }
+dialog ul { margin: 8px 0; padding-left: 20px; }
+dialog form { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+dialog button:not(.card) { min-height: 44px; background: #1d4b7a; color: #fff; }
+#result { text-align: center; }

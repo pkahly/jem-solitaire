@@ -102,7 +102,7 @@ Details that matter:
 
 Nothing is generated; everything is found online with a license that allows use here, and recorded in a `SOURCE.md`.
 
-### Recommended: Glitch
+### Glitch
 
 [Glitch](https://en.wikipedia.org/wiki/Glitch_(video_game)) was a whimsical online game by Tiny Speck, which released its art under CC0. The license is stated in its [items](https://github.com/tinyspeck/glitch-items), [locations](https://github.com/tinyspeck/glitch-locations) and [avatars](https://github.com/tinyspeck/glitch-avatars) repositories. It excludes the Glitch logo and trademark. The originals are Flash files; these conversions are listed as CC0 too:
 
@@ -120,7 +120,7 @@ Limits:
 - The music and sounds are listed as CC0 by their uploader, citing Glitch's own licensing page. Check that page before using them.
 - Only the files a scene uses go in this repository, resized for the web.
 
-### Alternatives
+### Other packs
 
 - CraftPix [fairy-tale](https://opengameart.org/content/fairy-tale-2d-backgrounds) and [cartoon](https://opengameart.org/content/fantasy-cartoon-game-backgrounds) backgrounds: brighter and closest to the target's look, four each. OGA-BY 3.0, so credit is required. No matching characters or items found.
 - Kenney's packs: CC0, simple and flat. Useful for buttons and panels.
@@ -131,13 +131,13 @@ CC0 faces by Adrian Kennard, already in `cards`.
 
 ### Scenes
 
-Each star task restores part of a scene. A flat illustration regains its color region by region. Glitch scenery is made of separate pieces, so there a task can also add an object or character, as the target does.
+Each star task restores part of a scene. A flat illustration regains its color region by region. Glitch scenery is made of separate pieces, so a task can also add an object or character, as the target does.
 
 ## 5. Milestones
 
 Each is written test first and ends playable.
 
-1. **Core level.** Matching, drawing, winning, failing, undo, three layouts, phone and desktop.
+1. **Core level (done).** Matching, drawing, winning, failing, undo, three layouts, phone and desktop.
 2. **Streaks and boosters.** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
 3. **Progress.** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes.** The first album with about 5 scenes and 30 levels, tuned with the simulator.
@@ -149,11 +149,8 @@ Each is written test first and ends playable.
 - **Hosting:** GitHub Pages, making this repository public when we deploy.
 - **Scene art:** restore color region by region.
 - **Playwright:** approved as a development-only dependency.
-
-Open:
-
-1. **Art and theme.** Glitch is recommended. Its art suits a story about restoring a faded woodland and its creatures.
-2. **Adding objects** to scenes as well as color, if we use Glitch.
+- **Art and theme:** Glitch, with a story about restoring a faded woodland and its creatures.
+- **Scene tasks:** add objects and characters as well as color.
 
 ## Sources
 
