@@ -1,4 +1,5 @@
 /** The home screen with its scene and album, entering a level, and saving progress. */
+import { keepUpdated, wasUpdated } from '../offline.js';
 import { seededRng } from './deck.js';
 import { entryCost, SCENE_COINS } from './economy.js';
 import { $, makeButton, showCost, showTabs } from './page.js';
@@ -10,7 +11,6 @@ import { ALBUMS, SCENES } from './scenes.js';
 import { initSound, isWanted, playEffect, setMusicScreen, toggle } from './sound.js';
 import { setPannable, showScene, showTask } from './stage.js';
 import { closeTable, openTable } from './table.js';
-import { applyUpdate, checkForUpdate, wasUpdated } from './update.js';
 
 const params = new URLSearchParams(location.search);
 const rng = params.has('seed') ? seededRng(Number(params.get('seed'))) : Math.random;
@@ -60,12 +60,10 @@ function showHome() {
 /** Whether the player sees only the home screen, without a dialog. */
 const isHome = () => !$('home').hidden && !document.querySelector('dialog[open]');
 
-/** Looks for a new version of the game, and loads it unless that would interrupt something. */
-async function lookForUpdate() {
-  if (document.hidden) return;
-  await checkForUpdate();
-  if (isHome() && !$('home').classList.contains('viewing') && restoring === 0) applyUpdate();
-}
+/** Looks for a new version of the game. It loads when that does not interrupt anything. */
+const lookForUpdate = keepUpdated({
+  canReload: () => isHome() && !$('home').classList.contains('viewing') && restoring === 0,
+});
 
 function showLevel() {
   $('level-name').textContent = levelName();
@@ -236,9 +234,7 @@ drawScene();
 const updated = wasUpdated();
 if (progress.game && !updated) {
   showLevel();
-  lookForUpdate();
 } else {
   showHome();
 }
 
-document.addEventListener('visibilitychange', lookForUpdate);

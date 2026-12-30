@@ -13,7 +13,7 @@ npm test    # rules, solver and browser tests
 
 The browser tests use Playwright. Set it up once with `npm install && npx playwright install chromium`.
 
-After changing `index.html`, `style.css`, `src/` or `assets/`, run `npm run stamp`. It updates the versions in the URLs, so browsers never mix cached files from different releases. The tests fail if it was forgotten. An open or installed game looks for a new version when it starts and when the player returns to it, and loads it from the home screen.
+After changing `index.html`, `style.css`, `src/` or `assets/`, run `npm run stamp`. It updates the versions in the URLs, so browsers never mix cached files from different releases. The tests fail if it was forgotten. It also writes `offline.js` and `sw.js`, which save the game for offline play and load new versions, from the home screen. Both come from [web-game-kit](https://github.com/pkahly/web-game-kit).
 
 - `src/deck.js`: cards, shuffling and seeded randomness
 - `src/levels.js`: level layouts, and which cards cover which
@@ -24,7 +24,6 @@ After changing `index.html`, `style.css`, `src/` or `assets/`, run `npm run stam
 - `src/scenes.js`: the scenes of the albums and their tasks
 - `src/sound.js`: music and sound effects, and their switches
 - `src/assets.js`: versioned addresses of pictures and sounds
-- `src/update.js`: loads new versions of the game
 - `src/store.js`: the browser's local storage
 - `src/stage.js`: draws a scene as far as it is restored
 - `src/gifts.js`: the daily gifts
