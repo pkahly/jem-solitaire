@@ -20,10 +20,10 @@ test('there are three levels with different names', () => {
   assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 3);
 });
 
-for (const { name, cards, stock } of LEVELS) {
+for (const { name, cards, stock, streak } of LEVELS) {
   test(`${name} fits one deck and a phone's width`, () => {
     // The current card also comes from the deck. The solver stores the board in 30 bits.
-    assert.ok(cards.length + stock + 1 <= 52);
+    assert.ok(cards.filter(({ bonus }) => !bonus).length + stock + 1 <= 52);
     assert.ok(cards.length <= 30);
     assert.ok(sizeOf(cards).width <= 7);
   });
@@ -33,5 +33,14 @@ for (const { name, cards, stock } of LEVELS) {
     assert.equal(Math.min(...cards.map(({ y }) => y)), 0);
     const open = coveredBy(cards).filter((covers) => covers.length === 0);
     assert.ok(open.length >= 3 && open.length < cards.length);
+  });
+
+  test(`${name} hides bonus cards under others and has a streak to fill`, () => {
+    const covers = coveredBy(cards);
+    const bonuses = cards.flatMap(({ bonus }, i) => (bonus ? [i] : []));
+    assert.ok(bonuses.length > 0);
+    for (const i of bonuses) assert.ok(covers[i].length > 0);
+    assert.ok(streak.length >= 3 && streak.rewards.length > 0);
+    for (const reward of streak.rewards) assert.ok(['coins', 'card', 'wild'].includes(reward));
   });
 }

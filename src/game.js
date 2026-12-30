@@ -1,15 +1,40 @@
-/** Rules and state of one level. `board` has a card, or null once played, for each position of the level. */
+/**
+ * Rules and state of one level.
+ *
+ * `board` has a card, or null once it is gone, for each position of the level. A bonus card is `+` and the
+ * number of cards it adds. New cards for the draw pile come from the front of `spare`.
+ */
 import { makeDeck, RANKS, shuffle } from './deck.js';
+import { payout, restockCost, START_COINS, STREAK_COINS, undoCost, wildCost } from './economy.js';
 import { coveredBy } from './levels.js';
 
-/** Deals a level from the top of a deck: the board, the current card, then the draw pile. */
-export function createGame({ level, rng = Math.random, deck = shuffle(makeDeck(), rng) }) {
-  const size = level.cards.length;
+export const WILD = 'W';
+export const RESTOCK_SIZE = 5;
+
+const isBonus = (card) => card?.[0] === '+';
+export const bonusSize = (card) => (isBonus(card) ? Number(card.slice(1)) : 0);
+
+/** One deck for the deal, and two more for spare cards. */
+const shuffledDecks = (rng) => [1, 2, 3].flatMap(() => shuffle(makeDeck(), rng));
+
+/** Deals a level from the top of a deck: the board, the current card, the draw pile, then the spare cards. */
+export function createGame({ level, rng = Math.random, deck = shuffledDecks(rng), coins = START_COINS }) {
+  const rest = [...deck];
   return {
-    board: deck.slice(0, size),
-    current: deck[size],
-    stock: deck.slice(size + 1, size + 1 + level.stock),
+    level,
     covers: coveredBy(level.cards),
+    board: level.cards.map(({ bonus }) => (bonus ? `+${bonus}` : rest.shift())),
+    current: rest.shift(),
+    stock: rest.splice(0, level.stock),
+    spare: rest,
+    streak: 0,
+    /** How many streaks were completed. */
+    rewards: 0,
+    wilds: 0,
+    wildsBought: 0,
+    restocks: 0,
+    coins,
+    undos: 0,
     past: [],
   };
 }
@@ -25,38 +50,108 @@ export function matches(a, b) {
 export const isOpen = ({ board, covers }, index) => board[index] !== null
   && covers[index].every((cover) => board[cover] === null);
 
-export const canPlay = (game, index) => isOpen(game, index) && matches(game.board[index], game.current);
+export const canPlay = (game, index) => isOpen(game, index)
+  && (game.current === WILD || matches(game.board[index], game.current));
 
 export const hasMatch = (game) => game.board.some((_, index) => canPlay(game, index));
 
 export const isWon = ({ board }) => board.every((card) => card === null);
 
-export const isLost = (game) => !isWon(game) && game.stock.length === 0 && !hasMatch(game);
+/** Whether only buying something or taking back a move can help. */
+export const isLost = (game) => !isWon(game) && game.stock.length === 0 && game.wilds === 0 && !hasMatch(game);
 
-/** Makes a change that `undo` can take back. */
-function change(game, changes) {
-  const { board, current, stock } = game;
-  game.past.push({ board, current, stock });
-  Object.assign(game, changes);
+/** What the current streak earns when it is full. */
+export const nextReward = ({ level, rewards }) => level.streak.rewards[rewards % level.streak.rewards.length];
+
+/** Saves the state for undo. What stays the same, or survives an undo, is left out. */
+function save(game) {
+  const { level, covers, undos, past, ...state } = game;
+  past.push(state);
+}
+
+function addToStock(game, count) {
+  game.stock = [...game.stock, ...game.spare.slice(0, count)];
+  game.spare = game.spare.slice(count);
+}
+
+function collectBonuses(game) {
+  let index;
+  while ((index = game.board.findIndex((card, i) => isBonus(card) && isOpen(game, i))) !== -1) {
+    addToStock(game, bonusSize(game.board[index]));
+    game.board = game.board.with(index, null);
+  }
+}
+
+function extendStreak(game) {
+  game.streak++;
+  if (game.streak < game.level.streak.length) return;
+  const reward = nextReward(game);
+  if (reward === 'coins') game.coins += STREAK_COINS;
+  if (reward === 'card') addToStock(game, 1);
+  if (reward === 'wild') game.wilds++;
+  game.streak = 0;
+  game.rewards++;
 }
 
 /** Moves a card from the board to the current card. Returns false if it cannot be played. */
 export function play(game, index) {
   if (!canPlay(game, index)) return false;
-  change(game, { board: game.board.with(index, null), current: game.board[index] });
+  save(game);
+  game.current = game.board[index];
+  game.board = game.board.with(index, null);
+  collectBonuses(game);
+  extendStreak(game);
+  if (isWon(game)) game.coins += payout(game.stock.length).total;
   return true;
 }
 
 /** Turns over the next card of the draw pile. Returns false if there is none, or no use for it. */
 export function draw(game) {
   if (game.stock.length === 0 || isWon(game)) return false;
-  change(game, { current: game.stock[0], stock: game.stock.slice(1) });
+  save(game);
+  [game.current, ...game.stock] = game.stock;
+  game.streak = 0;
   return true;
 }
 
-/** Returns to the state before the last play or draw. Returns false if there is none. */
+export const canPlayWild = (game) => !isWon(game) && game.current !== WILD
+  && (game.wilds > 0 || game.coins >= wildCost(game.wildsBought));
+
+/** Makes a wild card the current card, buying one if there is none. Returns false if that is not possible. */
+export function playWild(game) {
+  if (!canPlayWild(game)) return false;
+  save(game);
+  if (game.wilds > 0) {
+    game.wilds--;
+  } else {
+    game.coins -= wildCost(game.wildsBought);
+    game.wildsBought++;
+  }
+  game.current = WILD;
+  return true;
+}
+
+export const canRestock = (game) => !isWon(game) && game.stock.length === 0
+  && game.spare.length >= RESTOCK_SIZE && game.coins >= restockCost(game.restocks);
+
+/** Buys more cards for an empty draw pile. Returns false if that is not possible. */
+export function restock(game) {
+  if (!canRestock(game)) return false;
+  save(game);
+  game.coins -= restockCost(game.restocks);
+  game.restocks++;
+  addToStock(game, RESTOCK_SIZE);
+  return true;
+}
+
+/** Whether there is a move to take back, and enough coins once its own are returned. */
+export const canUndo = ({ past, undos }) => past.length > 0 && past.at(-1).coins >= undoCost(undos);
+
+/** Returns to the state before the last move, and pays for the undo. Returns false if that is not possible. */
 export function undo(game) {
-  if (game.past.length === 0) return false;
+  if (!canUndo(game)) return false;
   Object.assign(game, game.past.pop());
+  game.coins -= undoCost(game.undos);
+  game.undos++;
   return true;
 }

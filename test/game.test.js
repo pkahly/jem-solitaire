@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDeck, seededRng } from '../src/deck.js';
-import { canPlay, createGame, draw, isLost, isOpen, isWon, matches, play, undo } from '../src/game.js';
+import { payout, restockCost, START_COINS, STREAK_COINS, undoCost, wildCost } from '../src/economy.js';
+import { canPlay, canUndo, createGame, draw, isLost, isOpen, isWon, matches, play, playWild, restock, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 
 /** Two cards side by side, over a third. */
-const LEVEL = { name: 'Test', stock: 2, cards: [{ x: 0.5, y: 0 }, { x: 0, y: 0.7 }, { x: 1, y: 0.7 }] };
+const LEVEL = { stock: 2, streak: { length: 9, rewards: ['coins'] }, cards: [{ x: 0.5, y: 0 }, { x: 0, y: 0.7 }, { x: 1, y: 0.7 }] };
 
 /** A game with chosen cards: the board, the current card, then the draw pile in the order drawn. */
-const gameWith = (board, current, stock) => createGame({ level: LEVEL, deck: [...board, current, ...stock] });
-const snapshot = ({ past, ...state }) => structuredClone(state);
+const gameWith = (board, current, stock, { spare = [], coins, ...level } = {}) =>
+  createGame({ level: { ...LEVEL, ...level }, deck: [...board, current, ...stock, ...spare], coins });
+const snapshot = ({ past, undos, ...state }) => structuredClone(state);
 
 test('cards match one rank apart in any suit, and aces match kings', () => {
   for (const pair of [['5H', '6H'], ['6S', '5D'], ['AS', '2C'], ['KD', 'AH'], ['AC', 'KS'], ['TC', 'JC']]) {
@@ -25,7 +27,7 @@ test('a deal uses each card once and leaves the rest out', () => {
     const game = createGame({ level, rng: seededRng(1) });
     assert.equal(game.board.length, level.cards.length);
     assert.equal(game.stock.length, level.stock);
-    const dealt = [...game.board, game.current, ...game.stock];
+    const dealt = [...game.board.filter((card) => card[0] !== '+'), game.current, ...game.stock];
     assert.equal(new Set(dealt).size, dealt.length);
     assert.ok(dealt.every((card) => makeDeck().includes(card)));
   }
@@ -102,15 +104,140 @@ test('nothing can be drawn after winning', () => {
   assert.ok(!draw(game));
 });
 
-test('undo steps back through plays and draws to the deal', () => {
+test('undo steps back through plays and draws, and costs coins after the first', () => {
   const game = gameWith(['7H', '4S', '9D'], '5C', ['2H', '3H']);
-  const states = [snapshot(game)];
+  const deal = snapshot(game);
+  assert.ok(!canUndo(game));
   play(game, 1);
-  states.push(snapshot(game));
+  const played = snapshot(game);
   draw(game);
   assert.ok(undo(game));
-  assert.deepEqual(snapshot(game), states[1]);
+  assert.deepEqual(snapshot(game), played);
   assert.ok(undo(game));
-  assert.deepEqual(snapshot(game), states[0]);
+  assert.deepEqual(snapshot(game), { ...deal, coins: START_COINS - undoCost(1) });
   assert.ok(!undo(game));
+});
+
+test('an undo that cannot be paid for does nothing', () => {
+  const game = gameWith(['7H', '4S', '9D'], '5C', ['2H', '3H'], { coins: 0 });
+  draw(game);
+  draw(game);
+  assert.ok(undo(game));
+  assert.ok(!canUndo(game));
+  assert.ok(!undo(game));
+  assert.equal(game.current, '2H');
+});
+
+/** Five cards side by side that can be played from left to right. */
+const ROW = { cards: [0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })), spare: ['KS', 'QS', 'JS', 'TS', '9S', '8S'] };
+const rowWith = (options) => gameWith(['6H', '7H', '8H', '9H', 'TH'], '5C', ['2H', '3H'], { ...ROW, ...options });
+
+test('a full streak earns the next reward and starts over', () => {
+  const game = rowWith({ streak: { length: 2, rewards: ['coins', 'card'] } });
+  play(game, 0);
+  assert.equal(game.streak, 1);
+  assert.equal(game.coins, START_COINS);
+  play(game, 1);
+  assert.equal(game.streak, 0);
+  assert.equal(game.coins, START_COINS + STREAK_COINS);
+  play(game, 2);
+  play(game, 3);
+  assert.deepEqual(game.stock, ['2H', '3H', 'KS']);
+});
+
+test('drawing ends the streak but keeps the place in the rewards', () => {
+  const game = rowWith({ streak: { length: 2, rewards: ['coins', 'wild'] } });
+  play(game, 0);
+  play(game, 1);
+  play(game, 2);
+  draw(game);
+  assert.equal(game.streak, 0);
+  assert.equal(game.rewards, 1);
+});
+
+test('a wild card that was earned is played for free, matches anything and keeps the streak', () => {
+  const game = rowWith({ streak: { length: 2, rewards: ['wild'] } });
+  play(game, 0);
+  play(game, 1);
+  assert.equal(game.wilds, 1);
+  play(game, 2);
+  assert.ok(playWild(game));
+  assert.equal(game.wilds, 0);
+  assert.equal(game.coins, START_COINS);
+  assert.equal(game.streak, 1);
+  assert.ok(canPlay(game, 3) && canPlay(game, 4));
+  assert.ok(play(game, 4));
+  assert.equal(game.current, 'TH');
+});
+
+test('a wild card can be bought, for more each time', () => {
+  const game = rowWith({ coins: wildCost(0) + wildCost(1) });
+  assert.ok(playWild(game));
+  assert.equal(game.coins, wildCost(1));
+  assert.ok(!playWild(game), 'not on top of another');
+  play(game, 4);
+  assert.ok(playWild(game));
+  assert.equal(game.coins, 0);
+  play(game, 0);
+  assert.ok(!playWild(game), 'not without coins');
+});
+
+test('a restock adds five cards, for more each time, and keeps the streak', () => {
+  const game = rowWith({ spare: [...'KQJT987654'].map((rank) => `${rank}S`), coins: restockCost(0) + restockCost(1) });
+  assert.ok(!restock(game), 'only once the draw pile is empty');
+  draw(game);
+  draw(game);
+  game.streak = 1;
+  assert.ok(restock(game));
+  assert.deepEqual(game.stock, ['KS', 'QS', 'JS', 'TS', '9S']);
+  assert.equal(game.coins, restockCost(1));
+  assert.equal(game.streak, 1);
+  while (draw(game));
+  assert.ok(restock(game));
+  assert.equal(game.coins, 0);
+  while (draw(game));
+  assert.ok(!restock(game), 'not without coins');
+});
+
+test('a wild card in hand keeps the game going', () => {
+  const game = gameWith(['4D', '9S', '9D'], '5C', ['2H', '3H']);
+  while (draw(game));
+  assert.ok(isLost(game));
+  game.wilds = 1;
+  assert.ok(!isLost(game));
+});
+
+test('a bonus card adds its cards to the draw pile as soon as it is open', () => {
+  // Bonus cards take no card from the deck. Clearing the first bonus opens the second.
+  const cards = [{ x: 0, y: 0 }, { x: 0, y: 0.5, bonus: 1 }, { x: 0, y: 1, bonus: 2 }, { x: 0, y: 1.5 }];
+  const game = gameWith(['7H', '6H'], '5C', ['2H', '3H'], { cards, spare: ['KS', 'QS', 'JS', 'TS'] });
+  assert.deepEqual(game.board, ['7H', '+1', '+2', '6H']);
+  assert.ok(!canPlay(game, 2));
+  play(game, 3);
+  assert.deepEqual(game.board, ['7H', null, null, null]);
+  assert.deepEqual(game.stock, ['2H', '3H', 'KS', 'QS', 'JS']);
+  play(game, 0);
+  assert.ok(isWon(game));
+});
+
+test('winning pays for the level and the cards left', () => {
+  const game = gameWith(['7H', '5D', '6D'], '4C', ['2H', '4H']);
+  for (const index of [1, 2, 0]) play(game, index);
+  assert.equal(game.coins, START_COINS + payout(2).total);
+});
+
+test('undo takes back rewards and refunds purchases', () => {
+  const game = rowWith({ streak: { length: 1, rewards: ['card'] } });
+  const deal = snapshot(game);
+  play(game, 0);
+  assert.equal(game.stock.length, 3);
+  undo(game);
+  assert.deepEqual(snapshot(game), deal);
+  playWild(game);
+  undo(game);
+  assert.equal(game.coins, START_COINS - undoCost(1));
+});
+
+test('there are spare cards for every reward and several restocks', () => {
+  for (const level of LEVELS) assert.ok(createGame({ level, rng: seededRng(1) }).spare.length >= 80);
 });

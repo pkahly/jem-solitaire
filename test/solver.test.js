@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../src/deck.js';
-import { createGame, draw, isWon, play } from '../src/game.js';
+import { createGame, draw, isWon, play, playWild } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import { dealWinnable, solve } from '../src/solver.js';
 
-const LEVEL = { name: 'Test', stock: 2, cards: [{ x: 0.5, y: 0 }, { x: 0, y: 0.7 }, { x: 1, y: 0.7 }] };
+const LEVEL = { stock: 2, streak: { length: 9, rewards: ['coins'] }, cards: [{ x: 0.5, y: 0 }, { x: 0, y: 0.7 }, { x: 1, y: 0.7 }] };
 const gameWith = (deck) => createGame({ level: LEVEL, deck });
 
 /** Applies a solution: board positions to play, or null to draw. */
@@ -28,6 +28,19 @@ test('chooses the order of plays that wins', () => {
 
 test('recognizes a deal that cannot be won', () => {
   assert.equal(solve(gameWith(['9H', '9S', '9D', '5C', '2H', '3H'])), null);
+});
+
+test('counts on the cards from bonus cards', () => {
+  const cards = [{ x: 0, y: 0 }, { x: 0, y: 0.5, bonus: 1 }, { x: 0, y: 1 }];
+  const deal = (spare) => createGame({ level: { ...LEVEL, stock: 0, cards }, deck: ['9H', '6H', '5C', spare] });
+  assert.deepEqual(solve(deal('8S')), [2, null, 0]);
+  assert.equal(solve(deal('2S')), null);
+});
+
+test('solves on from a wild card', () => {
+  const game = gameWith(['9H', '9S', '8D', '5C', '2H', '3H']);
+  playWild(game);
+  assert.deepEqual(solve(game), [1, 2, 0]);
 });
 
 test('solving leaves the game as it was', () => {

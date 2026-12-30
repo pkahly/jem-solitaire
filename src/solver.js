@@ -1,36 +1,52 @@
-/** Finds winning plays, so that every deal can be won. */
+/** Finds winning plays, so that every deal can be won without wild cards, restocks or streak rewards. */
 import { RANKS } from './deck.js';
-import { createGame, rankOf } from './game.js';
+import { bonusSize, createGame, rankOf, WILD } from './game.js';
 
 /** Positions to examine before giving up on a deal. */
 const LIMIT = 200_000;
 
+const WILD_RANK = RANKS.length;
+const MATCHING = [...RANKS, WILD].map((_, a) => RANKS.map((__, b) =>
+  a === WILD_RANK || [1, RANKS.length - 1].includes(Math.abs(a - b))));
+
 /**
  * Returns the moves that win: board positions to play, or null to draw.
  * Returns null if there are none, or if none were found within the limit.
+ *
+ * Cards from streaks are not counted on. They join the end of the draw pile in the same order as
+ * those from bonus cards, so earning them never spoils the solution.
  */
-export function solve({ board, current, stock, covers }) {
+export function solve({ board, current, stock, spare, covers }) {
   const ranks = board.map((card) => card && rankOf(card));
-  const drawn = stock.map(rankOf);
+  const bonuses = board.map(bonusSize);
+  const drawn = [...stock, ...spare].map(rankOf);
   const coverMasks = covers.map((list) => list.reduce((mask, i) => mask | (1 << i), 0));
-  const matching = RANKS.map((_, a) => RANKS.map((__, b) => [1, RANKS.length - 1].includes(Math.abs(a - b))));
   const failed = new Set();
   const moves = [];
 
-  /** `left` has a bit for each card on the board. */
-  function search(left, rank, draws) {
+  const isOpen = (left, i) => Boolean(left & (1 << i)) && !(left & coverMasks[i]);
+
+  /** Searches with a bit in `left` for each card on the board, and `available` cards drawn or left to draw. */
+  function search(left, rank, draws, available) {
     if (left === 0) return true;
-    const key = (left * (drawn.length + 1) + draws) * RANKS.length + rank;
+    const key = (left * (drawn.length + 1) + draws) * MATCHING.length + rank;
     if (failed.has(key) || failed.size >= LIMIT) return false;
     for (let i = 0; i < ranks.length; i++) {
-      if (!(left & (1 << i)) || (left & coverMasks[i]) || !matching[rank][ranks[i]]) continue;
+      if (bonuses[i] || !isOpen(left, i) || !MATCHING[rank][ranks[i]]) continue;
+      let next = left & ~(1 << i);
+      let total = available;
+      let bonus;
+      while ((bonus = bonuses.findIndex((size, j) => size && isOpen(next, j))) !== -1) {
+        next &= ~(1 << bonus);
+        total += bonuses[bonus];
+      }
       moves.push(i);
-      if (search(left & ~(1 << i), ranks[i], draws)) return true;
+      if (search(next, ranks[i], draws, total)) return true;
       moves.pop();
     }
-    if (draws < drawn.length) {
+    if (draws < available) {
       moves.push(null);
-      if (search(left, drawn[draws], draws + 1)) return true;
+      if (search(left, drawn[draws], draws + 1, available)) return true;
       moves.pop();
     }
     failed.add(key);
@@ -38,12 +54,12 @@ export function solve({ board, current, stock, covers }) {
   }
 
   const left = board.reduce((mask, card, i) => (card ? mask | (1 << i) : mask), 0);
-  return search(left, rankOf(current), 0) ? moves : null;
+  return search(left, current === WILD ? WILD_RANK : rankOf(current), 0, stock.length) ? moves : null;
 }
 
 /** Deals a level until the game can be won. */
-export function dealWinnable(level, rng) {
+export function dealWinnable(level, rng, coins) {
   let game;
-  do game = createGame({ level, rng }); while (!solve(game));
+  do game = createGame({ level, rng, coins }); while (!solve(game));
   return game;
 }
