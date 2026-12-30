@@ -183,7 +183,7 @@ function showResult() {
     const { win, leftover, total } = payout(game.stock.length, game.multiplier);
     $('result-title').textContent = 'Level cleared!';
     $('result-text').textContent = game.multiplier === 0 ? `Coins earned: ${total}`
-      : `Win: ${win}\nCards left: ${game.stock.length} for ${leftover}\nCoins earned: ${total}`;
+      : `Sticker pack: 1\nWin: ${win}\nCards left: ${game.stock.length} for ${leftover}\nCoins earned: ${total}`;
   } else {
     $('result-title').textContent = lost ? 'Out of cards' : 'The draw pile is empty';
     $('result-text').textContent = `Cards left on the board: ${game.board.filter(Boolean).length}\nYour coins: ${game.coins}`;

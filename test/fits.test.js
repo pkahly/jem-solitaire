@@ -35,9 +35,10 @@ async function partsOnScreen(page) {
 describe('layout', { concurrency: 4 }, () => {
   for (const [screen, viewport] of Object.entries(SCREENS)) {
     test(`the home screen and level card fit a ${screen}`, async (t) => {
-      const { page } = await openHome(t, { viewport, level: 100, coins: 99999 });
+      const { page } = await openHome(t, { viewport, level: 100, coins: 99999, saved: { packs: 99, tokens: 999 } });
       await partsOnScreen(page);
-      for (const [button, dialog] of [['#play', '#entry'], ['#tasks-button', '#tasks'], ['#album-button', '#album']]) {
+      for (const [button, dialog] of [['#play', '#entry'], ['#tasks-button', '#tasks'], ['#album-button', '#album'],
+        ['#gift-button', '#gift'], ['#stickers-button', '#stickers']]) {
         await page.click(button);
         await partsOnScreen(page);
         await page.click(`${dialog} .close`);

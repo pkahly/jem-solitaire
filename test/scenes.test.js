@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { LAYERS, SCENES } from '../src/scenes.js';
+import { ALBUMS, LAYERS, SCENES } from '../src/scenes.js';
 
 const asset = (path) => existsSync(new URL(`../assets/${path}`, import.meta.url));
 
-test('the album has five scenes, which 30 levels pay for', () => {
-  assert.equal(SCENES.length, 5);
-  assert.equal(new Set(SCENES.map(({ id }) => id)).size, 5);
-  assert.equal(SCENES.flatMap(({ tasks }) => tasks).reduce((sum, { cost }) => sum + cost, 0), 30);
+test('each album has five scenes, which 30 levels pay for', () => {
+  assert.equal(ALBUMS.length, 2);
+  assert.deepEqual(ALBUMS.flatMap(({ scenes }) => scenes), SCENES);
+  assert.equal(new Set(SCENES.map(({ id }) => id)).size, 10);
+  for (const { name, scenes } of ALBUMS) {
+    assert.ok(name);
+    assert.equal(scenes.length, 5);
+    assert.equal(scenes.flatMap(({ tasks }) => tasks).reduce((sum, { cost }) => sum + cost, 0), 30);
+  }
 });
 
 for (const { id, name, tasks } of SCENES) {

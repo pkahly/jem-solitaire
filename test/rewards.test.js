@@ -1,0 +1,64 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { START_COINS } from '../src/economy.js';
+import { GIFTS } from '../src/gifts.js';
+import { PACK_SIZE, priceOf, SETS } from '../src/stickers.js';
+import { openHome } from './browser.js';
+
+const [SET] = SETS;
+const isReady = (page, id) => page.locator(id).evaluate((element) => element.classList.contains('ready'));
+
+describe('rewards', { concurrency: 4 }, () => {
+  test('the daily gift is claimed once, and again the next day', async (t) => {
+    const { page, errors } = await openHome(t);
+    await page.clock.setFixedTime(new Date(2027, 0, 5, 12));
+    await page.reload();
+    assert.ok(await isReady(page, '#gift-button'));
+    await page.click('#gift-button');
+    assert.equal(await page.locator('#gift-days > *').count(), GIFTS.length);
+    await page.click('#claim');
+    assert.equal(await page.innerText('#home-coins'), String(START_COINS + GIFTS[0].coins));
+    assert.equal(await page.isVisible('#claim'), false);
+    await page.reload();
+    assert.ok(!await isReady(page, '#gift-button'));
+    await page.click('#gift-button');
+    assert.equal(await page.isVisible('#claim'), false);
+    await page.clock.setFixedTime(new Date(2027, 0, 6, 0, 1));
+    await page.reload();
+    await page.click('#gift-button');
+    await page.click('#claim');
+    assert.equal(await page.innerText('#home-coins'), String(START_COINS + GIFTS[0].coins + GIFTS[1].coins));
+    assert.deepEqual(errors, []);
+  });
+
+  test('packs are opened into the sticker book', async (t) => {
+    const { page, errors } = await openHome(t, { saved: { packs: 1 } });
+    assert.ok(await isReady(page, '#stickers-button'));
+    await page.click('#stickers-button');
+    await page.click('#open-pack');
+    assert.equal(await page.locator('#opened .sticker').count(), PACK_SIZE);
+    assert.equal(await page.isEnabled('#open-pack'), false);
+    const owned = () => page.evaluate(() => JSON.parse(localStorage.getItem('jem-solitaire')).stickers);
+    const stickers = await owned();
+    assert.ok(stickers.length > 0);
+    await page.reload();
+    assert.deepEqual(await owned(), stickers);
+    assert.ok(!await isReady(page, '#stickers-button'));
+    assert.deepEqual(errors, []);
+  });
+
+  test('tokens buy missing stickers', async (t) => {
+    const missing = SET.stickers[3];
+    const stickers = SET.stickers.filter((sticker) => sticker !== missing).map(({ id }) => id);
+    const { page } = await openHome(t, { saved: { stickers, tokens: priceOf(missing) } });
+    await page.click('#stickers-button');
+    assert.equal(await page.locator('#sticker-list .missing').count(), 1);
+    await page.click('#sticker-list .missing');
+    assert.equal(await page.locator('#sticker-list .missing').count(), 0);
+    assert.equal(await page.innerText('#tokens'), '0');
+    assert.match(await page.innerText('#sticker-news'), /complete/i);
+    await page.click('#set-tabs button >> nth=1');
+    assert.equal(await page.locator('#sticker-list .missing').count(), 6);
+    assert.equal(await page.locator('#sticker-list .missing:enabled').count(), 0);
+  });
+});

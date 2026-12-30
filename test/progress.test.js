@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, SCENE_COINS, START_COINS } from '../src/economy.js';
-import { draw, isWon, play } from '../src/game.js';
+import { draw, isWon, play, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import {
-  canDoTask, canEnter, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, newProgress, nextScene, record, save,
+  buySticker, canClaimGift, canDoTask, canEnter, claimGift, openPack, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, newProgress, nextScene, record, save,
 } from '../src/progress.js';
+import { GIFTS } from '../src/gifts.js';
 import { SCENES } from '../src/scenes.js';
+import { PACK_SIZE, priceOf, SET_COINS, SETS, STICKERS } from '../src/stickers.js';
 import { solve } from '../src/solver.js';
 
 const rng = () => seededRng(1);
@@ -29,7 +31,9 @@ function win(progress) {
 }
 
 test('a new player starts at the first level with coins and no stars', () => {
-  assert.deepEqual(newProgress(), { level: 0, stars: 0, coins: START_COINS, scene: 0, done: [], game: null });
+  assert.deepEqual(newProgress(), {
+    level: 0, stars: 0, coins: START_COINS, scene: 0, done: [], gift: { day: 0, last: null }, packs: 0, tokens: 0, stickers: [], game: null,
+  });
 });
 
 test('layouts repeat after the last', () => {
@@ -55,11 +59,11 @@ test('a level that costs too much cannot be entered', () => {
   assert.equal(progress.coins, entryCost(0, 2) - 1);
 });
 
-test('winning earns a star, the coins and the next level', () => {
+test('winning earns a star, a sticker pack, the coins and the next level', () => {
   const progress = newProgress();
   enter(progress, 1, rng());
   const game = win(progress);
-  assert.deepEqual(progress, { ...newProgress(), level: 1, stars: 1, coins: game.coins });
+  assert.deepEqual(progress, { ...newProgress(), level: 1, stars: 1, packs: 1, coins: game.coins });
   assert.ok(game.coins >= START_COINS - entryCost(0, 1) + payout(0, 1).total);
 });
 
@@ -88,7 +92,9 @@ test('giving up keeps the level and loses what it cost', () => {
 
 test('progress and a level under way are saved and loaded', () => {
   const store = memoryStore();
-  const progress = { level: 4, stars: 3, coins: 700, scene: 2, done: [1, 0], game: null };
+  const progress = {
+    level: 4, stars: 3, coins: 700, scene: 2, done: [1, 0], gift: { day: 3, last: '2026-12-30' }, packs: 2, tokens: 5, stickers: ['fox'], game: null,
+  };
   save(progress, store);
   assert.deepEqual(load(store), progress);
   enter(progress, 1, rng());
@@ -101,7 +107,9 @@ test('progress and a level under way are saved and loaded', () => {
 test('missing, broken or unusable saves start a new game', () => {
   for (const content of [undefined, '', '{', 'null', '[]', '{"version":1}', '{"version":99,"level":1,"stars":1,"coins":5}',
     '{"version":1,"level":-1,"stars":0,"coins":5}', '{"version":1,"level":1,"stars":0,"coins":"5"}',
-    '{"version":1,"level":1,"stars":0,"coins":5,"scene":99,"done":[]}', '{"version":1,"level":1,"stars":0,"coins":5,"scene":0,"done":[9]}']) {
+    '{"version":1,"level":1,"stars":0,"coins":5,"scene":99,"done":[]}', '{"version":1,"level":1,"stars":0,"coins":5,"scene":0,"done":[9]}',
+    '{"version":1,"level":1,"stars":0,"coins":5,"packs":-1}', '{"version":1,"level":1,"stars":0,"coins":5,"stickers":["nobody"]}',
+    '{"version":1,"level":1,"stars":0,"coins":5,"stickers":["fox","fox"]}', '{"version":1,"level":1,"stars":0,"coins":5,"gift":{"day":"1","last":null}}']) {
     assert.deepEqual(load(memoryStore(content)), newProgress(), content);
   }
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); } };
@@ -111,9 +119,9 @@ test('missing, broken or unusable saves start a new game', () => {
   save(newProgress(), undefined);
 });
 
-test('progress saved before there were scenes keeps its stars', () => {
+test('progress saved before there were scenes keeps its stars, and gets a sticker pack for each level won', () => {
   assert.deepEqual(load(memoryStore('{"version":1,"level":7,"stars":7,"coins":50,"game":null}')),
-    { ...newProgress(), level: 7, stars: 7, coins: 50 });
+    { ...newProgress(), level: 7, stars: 7, coins: 50, packs: 7 });
 });
 
 test('a task costs stars and is done once', () => {
@@ -174,4 +182,62 @@ test('a saved game must have the special cards of its layout', () => {
   progress.game.board = progress.game.board.map((card) => (card === 'key' ? '5H' : card));
   save(progress, store);
   assert.equal(load(store).game, null);
+});
+
+test('coins earned outside a level under way last, even after an undo', () => {
+  const progress = { ...newProgress(), stars: 30 };
+  enter(progress, 1, rng());
+  draw(progress.game);
+  record(progress);
+  const before = progress.coins;
+  for (const i of SCENES[0].tasks.keys()) doTask(progress, i);
+  assert.equal(progress.coins, before + SCENE_COINS);
+  undo(progress.game);
+  record(progress);
+  assert.equal(progress.coins, before + SCENE_COINS);
+});
+
+test('a gift can be claimed once a day, and a missed day does not matter', () => {
+  const progress = newProgress();
+  assert.ok(claimGift(progress, '2026-12-30'));
+  assert.equal(progress.coins, START_COINS + GIFTS[0].coins);
+  assert.ok(!canClaimGift(progress, '2026-12-30'));
+  assert.ok(!claimGift(progress, '2026-12-30'));
+  assert.ok(claimGift(progress, '2027-01-05'));
+  assert.equal(progress.coins, START_COINS + GIFTS[0].coins + GIFTS[1].coins);
+  assert.deepEqual(progress.gift, { day: 2, last: '2027-01-05' });
+});
+
+test('gifts start over after the last, and include sticker packs', () => {
+  const progress = newProgress();
+  const sum = (key) => GIFTS.reduce((total, gift) => total + (gift[key] ?? 0), 0);
+  GIFTS.forEach((_, i) => claimGift(progress, `2027-01-0${i + 1}`));
+  assert.equal(progress.gift.day, 0);
+  assert.equal(progress.packs, sum('packs'));
+  assert.equal(progress.coins, START_COINS + sum('coins'));
+});
+
+test('a pack has new stickers, or duplicates that become tokens', () => {
+  const progress = { ...newProgress(), packs: 2 };
+  const first = openPack(progress, rng());
+  assert.equal(first.length, PACK_SIZE);
+  assert.equal(progress.packs, 1);
+  assert.deepEqual(progress.stickers, [...new Set(first.map(({ sticker }) => sticker.id))]);
+  progress.stickers = STICKERS.map(({ id }) => id);
+  const { tokens, coins } = progress;
+  const second = openPack(progress, rng());
+  assert.ok(second.every(({ isNew }) => !isNew));
+  assert.equal(progress.tokens, tokens + second.reduce((sum, { sticker }) => sum + sticker.rarity, 0));
+  assert.equal(progress.coins, coins);
+  assert.equal(openPack(progress, rng()), null);
+});
+
+test('tokens buy a missing sticker, and completing a set pays coins', () => {
+  const [last, ...others] = SETS[0].stickers;
+  const progress = { ...newProgress(), stickers: others.map(({ id }) => id), tokens: priceOf(last) };
+  assert.ok(!buySticker(progress, others[0]));
+  assert.ok(buySticker(progress, last));
+  assert.equal(progress.tokens, 0);
+  assert.equal(progress.coins, START_COINS + SET_COINS);
+  assert.ok(!buySticker({ ...newProgress(), tokens: priceOf(last) - 1 }, last));
 });

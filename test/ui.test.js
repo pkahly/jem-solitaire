@@ -4,7 +4,7 @@ import { cardName, seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, restockCost, SCENE_COINS, START_COINS, undoCost, wildCost } from '../src/economy.js';
 import { canPlay, draw, hasMatch, isLost, isOpen, isWon, play, playWild, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
-import { SCENES } from '../src/scenes.js';
+import { ALBUMS, SCENES } from '../src/scenes.js';
 import { dealWinnable, solve } from '../src/solver.js';
 import { open, openHome } from './browser.js';
 
@@ -320,11 +320,22 @@ describe('the page', { concurrency: 4 }, () => {
     assert.ok(await page.isEnabled('#play'));
   });
 
+  test('finishing the first album opens the second', async (t) => {
+    const { page } = await openHome(t, { level: 31, scene: 4, done: [...SCENES[4].tasks.keys()] });
+    await page.click('#tasks-button');
+    assert.ok((await text(page, '#scene-done')).includes(ALBUMS[1].name));
+    await page.click('#next-scene');
+    await page.click('#album-button');
+    assert.ok((await text(page, '#album-list button')).includes(SCENES[5].name));
+    await page.click('#album-tabs button >> nth=0');
+    assert.ok((await text(page, '#album-list button')).includes(SCENES[0].name));
+  });
+
   test('the album shows the scenes reached, and opens them', async (t) => {
     const { page } = await openHome(t, { level: 10, scene: 1, done: [0] });
     await page.click('#album-button');
     const tiles = page.locator('#album-list button');
-    assert.equal(await tiles.count(), SCENES.length);
+    assert.equal(await tiles.count(), ALBUMS[0].scenes.length);
     assert.deepEqual(await tiles.evaluateAll((all) => all.map((tile) => !tile.disabled)), [true, true, false, false, false]);
     await tiles.nth(0).click();
     assert.equal(await page.locator('#scene .faded').count(), 0);

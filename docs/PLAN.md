@@ -75,7 +75,7 @@ Streak rewards, booster prices, payouts, draw pile sizes, levels per scene, unlo
 | Stars, scenes, albums | Same loop, original stories |
 | Daily gift | Same, using the device's clock |
 | Purchases, ads, accounts | None. Coins are only earned. |
-| Stickers | Later, offline |
+| Stickers | A pack for each win. Duplicates become tokens, which buy missing stickers. |
 | Tournaments, limited-time events | Not planned: they need a server or fake rivals |
 
 ## 3. Technical approach
@@ -145,7 +145,7 @@ Each is written test first and ends playable.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
 5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), 16 layouts, sound and music.
-6. **Extras.** Daily gift, stickers, a second album. Installing to the home screen is done.
+6. **Extras (done).** Daily gift, 24 stickers in four sets, a second album, installing to the home screen.
 
 ## 6. Decisions
 

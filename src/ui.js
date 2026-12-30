@@ -1,11 +1,12 @@
 /** The home screen with its scene and album, entering a level, and saving progress. */
 import { seededRng } from './deck.js';
 import { entryCost, SCENE_COINS } from './economy.js';
-import { $, showCost } from './page.js';
+import { $, makeButton, showCost, showTabs } from './page.js';
 import {
   canDoTask, canEnter, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, nextScene, record, save,
 } from './progress.js';
-import { SCENES } from './scenes.js';
+import { initRewards, renderRewards } from './rewards.js';
+import { ALBUMS, SCENES } from './scenes.js';
 import { initSound, isWanted, playEffect, setMusicScreen, toggle } from './sound.js';
 import { showScene, showTask } from './stage.js';
 import { closeTable, openTable } from './table.js';
@@ -42,6 +43,7 @@ function renderHome() {
   $('play-action').textContent = progress.game ? 'Continue' : 'Play';
   $('play-level').textContent = levelName();
   $('tasks-button').classList.toggle('ready', canRestore() || (isSceneDone(progress) && hasNextScene(progress)));
+  renderRewards();
 }
 
 function showHome() {
@@ -75,13 +77,6 @@ function showEntry() {
   $('entry-tips').textContent = tips.join('\n');
   $('entry-tips').hidden = tips.length === 0;
   $('entry').showModal();
-}
-
-function makeButton(...content) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.append(...content);
-  return button;
 }
 
 function showTasks() {
@@ -119,19 +114,25 @@ async function restoreTask(task) {
 function showSceneDone() {
   const more = hasNextScene(progress);
   $('scene-done-title').textContent = `${currentScene().name} is restored!`;
-  $('scene-done-text').textContent = more ? `You earned ${SCENE_COINS} coins.`
-    : 'The whole woodland is back to life. Keep playing to collect stars and coins.';
+  const next = more && albumOf(SCENES[progress.scene + 1]);
+  const opened = more && next !== albumOf(currentScene()) ? ` A new album opens: ${ALBUMS[next].name}.` : '';
+  $('scene-done-text').textContent = more ? `You earned ${SCENE_COINS} coins.${opened}`
+    : 'The whole woodland and the lands beyond are back to life. Keep playing to collect coins and stickers.';
   $('next-scene').hidden = !more;
   playEffect('win');
   $('scene-done').showModal();
 }
 
-function showAlbum() {
-  $('album-list').replaceChildren(...SCENES.map((scene, i) => {
+const albumOf = (scene) => ALBUMS.findIndex(({ scenes }) => scenes.includes(scene));
+
+function renderAlbum(album) {
+  showTabs($('album-tabs'), ALBUMS.map(({ name }) => name), album, renderAlbum);
+  $('album-list').replaceChildren(...ALBUMS[album].scenes.map((scene) => {
     const view = document.createElement('span');
     view.className = 'view';
-    const reached = i <= progress.scene;
-    const done = i < progress.scene ? [...scene.tasks.keys()] : progress.done;
+    const number = SCENES.indexOf(scene);
+    const reached = number <= progress.scene;
+    const done = number < progress.scene ? [...scene.tasks.keys()] : progress.done;
     if (reached) showScene(view, scene, done);
     else view.textContent = '?';
     const button = makeButton(view, reached ? scene.name : 'Not reached yet');
@@ -142,6 +143,10 @@ function showAlbum() {
     });
     return button;
   }));
+}
+
+function showAlbum() {
+  renderAlbum(albumOf(currentScene()));
   $('album').showModal();
 }
 
@@ -199,6 +204,10 @@ document.addEventListener('click', ({ target }) => {
 for (const id of ['rules-button', 'home-rules']) $(id).addEventListener('click', () => $('rules').showModal());
 
 initSound();
+initRewards(progress, rng, () => {
+  save(progress);
+  renderHome();
+});
 for (const kind of ['music', 'effects']) showSwitch(kind);
 drawScene();
 if (progress.game) showLevel();

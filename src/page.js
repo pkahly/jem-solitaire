@@ -7,6 +7,26 @@ const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 
 export const $ = (id) => document.getElementById(id);
 
+export function makeButton(...content) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.append(...content);
+  return button;
+}
+
+/** Fills `element` with a button for each name, and calls `choose` with the number of the one tapped. */
+export function showTabs(element, names, current, choose) {
+  element.replaceChildren(...names.map((name, i) => {
+    const button = makeButton(name);
+    button.setAttribute('aria-pressed', i === current);
+    button.addEventListener('click', () => {
+      choose(i);
+      element.children[i].focus();
+    });
+    return button;
+  }));
+}
+
 /** Shows a price, or nothing if it is free. */
 export function showCost(element, cost) {
   element.textContent = cost;

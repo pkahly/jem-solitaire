@@ -77,6 +77,11 @@ export function nextReward({ level, multiplier, rewards }) {
   return earned[rewards % earned.length];
 }
 
+/** Adds coins from outside the level. An undo keeps them. */
+export function addCoins(game, coins) {
+  for (const state of [game, ...game.past]) state.coins += coins;
+}
+
 /** Saves the state for undo. What stays the same, or survives an undo, is left out. */
 function save(game) {
   const { level, covers, multiplier, undos, past, ...state } = game;

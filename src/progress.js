@@ -1,19 +1,30 @@
 /**
  * A player's progress: the level they are at, counting from 0, their unspent stars and coins, the
- * scene they are restoring with the numbers of its tasks that are done, and the game of the level
+ * scene they are restoring with the numbers of its tasks that are done, the next daily gift and the
+ * day of the last, unopened sticker packs, tokens, the stickers owned, and the game of the level
  * under way, or null.
  */
 import { entryCost, SCENE_COINS, START_COINS } from './economy.js';
-import { isItem, isWon, itemOf } from './game.js';
+import { addCoins, isItem, isWon, itemOf } from './game.js';
+import { GIFTS } from './gifts.js';
 import { coveredBy, LEVELS } from './levels.js';
 import { SCENES } from './scenes.js';
 import { dealWinnable } from './solver.js';
+import { drawSticker, PACK_SIZE, priceOf, SET_COINS, SETS, STICKERS } from './stickers.js';
 import { browserStore } from './store.js';
 
 const KEY = 'jem-solitaire';
 const VERSION = 1;
 
-export const newProgress = () => ({ level: 0, stars: 0, coins: START_COINS, scene: 0, done: [], game: null });
+export const newProgress = () => ({
+  level: 0, stars: 0, coins: START_COINS, scene: 0, done: [], gift: { day: 0, last: null }, packs: 0, tokens: 0, stickers: [], game: null,
+});
+
+/** Adds coins from outside the level, whose game counts them too. */
+function earn(progress, coins) {
+  progress.coins += coins;
+  if (progress.game) addCoins(progress.game, coins);
+}
 
 export const layoutOf = (level) => LEVELS[level % LEVELS.length];
 
@@ -38,6 +49,7 @@ export function record(progress) {
   if (game.multiplier === 0) return;
   progress.level++;
   progress.stars++;
+  progress.packs++;
 }
 
 export function giveUp(progress) {
@@ -53,7 +65,7 @@ export function doTask(progress, task) {
   if (!canDoTask(progress, task)) return false;
   progress.stars -= SCENES[progress.scene].tasks[task].cost;
   progress.done = [...progress.done, task];
-  if (isSceneDone(progress)) progress.coins += SCENE_COINS;
+  if (isSceneDone(progress)) earn(progress, SCENE_COINS);
   return true;
 }
 
@@ -65,6 +77,45 @@ export function nextScene(progress) {
   progress.scene++;
   progress.done = [];
   return true;
+}
+
+export const canClaimGift = ({ gift }, today) => gift.last !== today;
+
+/** Takes the next gift. Returns false if today's was taken. */
+export function claimGift(progress, today) {
+  if (!canClaimGift(progress, today)) return false;
+  const { coins, packs = 0 } = GIFTS[progress.gift.day];
+  earn(progress, coins);
+  progress.packs += packs;
+  progress.gift = { day: (progress.gift.day + 1) % GIFTS.length, last: today };
+  return true;
+}
+
+/** Adds a sticker, or tokens if it is owned. Tells whether it was new, and which set it completed, if any. */
+function receive(progress, sticker) {
+  if (progress.stickers.includes(sticker.id)) {
+    progress.tokens += sticker.rarity;
+    return { sticker, isNew: false };
+  }
+  progress.stickers = [...progress.stickers, sticker.id];
+  const set = SETS.find(({ stickers }) => stickers.includes(sticker));
+  const completed = set.stickers.every(({ id }) => progress.stickers.includes(id)) ? set : undefined;
+  if (completed) earn(progress, SET_COINS);
+  return { sticker, isNew: true, completed };
+}
+
+/** Opens a pack and lists what was received. Returns null if there is none. */
+export function openPack(progress, rng) {
+  if (progress.packs === 0) return null;
+  progress.packs--;
+  return Array.from({ length: PACK_SIZE }, () => receive(progress, drawSticker(rng)));
+}
+
+/** Buys a missing sticker with tokens. Returns null if that is not possible. */
+export function buySticker(progress, sticker) {
+  if (progress.stickers.includes(sticker.id) || progress.tokens < priceOf(sticker)) return null;
+  progress.tokens -= priceOf(sticker);
+  return receive(progress, sticker);
 }
 
 /** Saves what is possible: a full or blocked store only loses progress when the page closes. */
@@ -88,17 +139,24 @@ const isCount = (value) => Number.isInteger(value) && value >= 0;
 const isAlbum = (scene, done) => Boolean(SCENES[scene]) && new Set(done).size === done.length
   && done.every((task) => SCENES[scene].tasks[task]);
 
+const isCollection = (stickers) => new Set(stickers).size === stickers.length
+  && stickers.every((owned) => STICKERS.some(({ id }) => id === owned));
+
 /**
  * Loads the saved progress, or starts anew if there is none that can be used.
+ * Without sticker packs in the save, each level won gets one.
  * A game that does not fit its layout is dropped, and what entering it cost is returned.
  */
 export function load(store = browserStore()) {
   try {
-    const { version, level, stars, coins, scene = 0, done = [], game } = JSON.parse(store.getItem(KEY));
-    if (version !== VERSION || ![level, stars, coins].every(isCount) || !isAlbum(scene, done)) return newProgress();
+    const { version, game, ...saved } = JSON.parse(store.getItem(KEY));
+    const progress = { ...newProgress(), packs: saved.level, ...saved };
+    const { level, stars, coins, scene, done, gift, packs, tokens, stickers } = progress;
+    if (version !== VERSION || ![saved.level, saved.stars, saved.coins, packs, tokens, gift.day].every(isCount)
+      || !GIFTS[gift.day] || !isAlbum(scene, done) || !isCollection(stickers)) return newProgress();
     const restored = restore(game, layoutOf(level));
     const refund = !restored && game?.multiplier ? entryCost(level, game.multiplier) : 0;
-    return { level, stars, coins: coins + refund, scene, done, game: restored };
+    return { level, stars, coins: coins + refund, scene, done, gift, packs, tokens, stickers, game: restored };
   } catch {
     return newProgress();
   }

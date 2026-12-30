@@ -8,24 +8,27 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=90ea7f920d">
+  <link rel="stylesheet" href="style.css?v=49104901b6">
   <script type="importmap">
     { "imports": {
-      "./src/deck.js": "./src/deck.js?v=90ea7f920d",
-      "./src/economy.js": "./src/economy.js?v=90ea7f920d",
-      "./src/game.js": "./src/game.js?v=90ea7f920d",
-      "./src/levels.js": "./src/levels.js?v=90ea7f920d",
-      "./src/page.js": "./src/page.js?v=90ea7f920d",
-      "./src/progress.js": "./src/progress.js?v=90ea7f920d",
-      "./src/scenes.js": "./src/scenes.js?v=90ea7f920d",
-      "./src/solver.js": "./src/solver.js?v=90ea7f920d",
-      "./src/sound.js": "./src/sound.js?v=90ea7f920d",
-      "./src/stage.js": "./src/stage.js?v=90ea7f920d",
-      "./src/store.js": "./src/store.js?v=90ea7f920d",
-      "./src/table.js": "./src/table.js?v=90ea7f920d"
+      "./src/deck.js": "./src/deck.js?v=49104901b6",
+      "./src/economy.js": "./src/economy.js?v=49104901b6",
+      "./src/game.js": "./src/game.js?v=49104901b6",
+      "./src/gifts.js": "./src/gifts.js?v=49104901b6",
+      "./src/levels.js": "./src/levels.js?v=49104901b6",
+      "./src/page.js": "./src/page.js?v=49104901b6",
+      "./src/progress.js": "./src/progress.js?v=49104901b6",
+      "./src/rewards.js": "./src/rewards.js?v=49104901b6",
+      "./src/scenes.js": "./src/scenes.js?v=49104901b6",
+      "./src/solver.js": "./src/solver.js?v=49104901b6",
+      "./src/sound.js": "./src/sound.js?v=49104901b6",
+      "./src/stage.js": "./src/stage.js?v=49104901b6",
+      "./src/stickers.js": "./src/stickers.js?v=49104901b6",
+      "./src/store.js": "./src/store.js?v=49104901b6",
+      "./src/table.js": "./src/table.js?v=49104901b6"
     } }
   </script>
-  <script type="module" src="src/ui.js?v=90ea7f920d"></script>
+  <script type="module" src="src/ui.js?v=49104901b6"></script>
 </head>
 <body>
   <div id="scene" class="view" aria-hidden="true"></div>
@@ -36,7 +39,13 @@
       <span id="home-coins" class="coins" role="img"></span>
       <button id="home-rules" type="button" aria-label="Rules and sound">?</button>
     </header>
-    <main><h1>Jem Solitaire</h1></main>
+    <main>
+      <h1>Jem Solitaire</h1>
+      <nav aria-label="Rewards">
+        <button id="gift-button" type="button">Daily gift</button>
+        <button id="stickers-button" type="button">Stickers</button>
+      </nav>
+    </main>
     <footer>
       <button id="album-button" type="button">Album</button>
       <button id="play" type="button"><span id="play-action"></span> <span id="play-level"></span></button>
@@ -112,8 +121,32 @@
 
   <dialog id="album" aria-labelledby="album-title">
     <h2 id="album-title">Album</h2>
+    <div id="album-tabs" class="tabs"></div>
     <form method="dialog">
       <div id="album-list"></div>
+      <button class="close">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="gift" aria-labelledby="gift-title" aria-describedby="gift-text">
+    <h2 id="gift-title">Daily gift</h2>
+    <ol id="gift-days"></ol>
+    <p id="gift-text"></p>
+    <form method="dialog">
+      <button id="claim" type="button">Claim</button>
+      <button class="close">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="stickers" aria-labelledby="stickers-title">
+    <h2 id="stickers-title">Stickers</h2>
+    <div id="set-tabs" class="tabs"></div>
+    <div id="sticker-list"></div>
+    <p id="sticker-news" role="status"></p>
+    <div id="opened"></div>
+    <form method="dialog">
+      <span id="tokens" class="tokens" role="img" aria-label="Tokens"></span>
+      <button id="open-pack" type="button"></button>
       <button class="close">Close</button>
     </form>
   </dialog>
@@ -152,6 +185,7 @@
       <li>The thicket clears once you uncover every firefly jar.</li>
       <li>Cards left in the draw pile when you win pay extra coins.</li>
       <li>Entering a level costs coins. Winning it earns a star to restore the woodland with.</li>
+      <li>Each win also earns a sticker pack. Duplicates become tokens, which buy stickers you are missing.</li>
       <li>The first undo in a level is free.</li>
     </ul>
     <p>Every deal can be won without buying anything.</p>
