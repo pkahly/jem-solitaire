@@ -59,6 +59,13 @@ test('a level that costs too much cannot be entered', () => {
   assert.equal(progress.coins, entryCost(0, 2) - 1);
 });
 
+test('exactly enough coins enter a level, so practice is not offered', () => {
+  const progress = { ...newProgress(), coins: entryCost(0, 1) };
+  assert.ok(!canEnter(progress, 0));
+  assert.ok(enter(progress, 1, rng()));
+  assert.equal(progress.coins, 0);
+});
+
 test('winning earns a star, a sticker pack, the coins and the next level', () => {
   const progress = newProgress();
   enter(progress, 1, rng());
@@ -109,7 +116,9 @@ test('missing, broken or unusable saves start a new game', () => {
     '{"version":1,"level":-1,"stars":0,"coins":5}', '{"version":1,"level":1,"stars":0,"coins":"5"}',
     '{"version":1,"level":1,"stars":0,"coins":5,"scene":99,"done":[]}', '{"version":1,"level":1,"stars":0,"coins":5,"scene":0,"done":[9]}',
     '{"version":1,"level":1,"stars":0,"coins":5,"packs":-1}', '{"version":1,"level":1,"stars":0,"coins":5,"stickers":["nobody"]}',
-    '{"version":1,"level":1,"stars":0,"coins":5,"stickers":["fox","fox"]}', '{"version":1,"level":1,"stars":0,"coins":5,"gift":{"day":"1","last":null}}']) {
+    '{"version":1,"level":1,"stars":0,"coins":5,"stickers":["fox","fox"]}', '{"version":1,"level":1,"stars":0,"coins":5,"gift":{"day":"1","last":null}}',
+    `{"version":1,"level":1,"stars":0,"coins":5,"gift":{"day":${GIFTS.length},"last":null}}`,
+    '{"version":1,"level":1,"stars":0,"coins":5,"tokens":-1}', '{"version":1,"level":1,"stars":0,"coins":5,"scene":0,"done":[0,0]}']) {
     assert.deepEqual(load(memoryStore(content)), newProgress(), content);
   }
   const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); } };

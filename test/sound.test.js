@@ -1,9 +1,9 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { hasMatch } from '../src/game.js';
+import { canPlay, hasMatch, isOpen } from '../src/game.js';
 import { solve } from '../src/solver.js';
-import { open, openHome } from './browser.js';
+import { cardAt, move, open, openHome, seedLostByDrawing } from './browser.js';
 import { EFFECTS, MUSIC } from '../src/sound.js';
 import { read } from './site.js';
 
@@ -68,6 +68,30 @@ describe('sound', { concurrency: 4 }, () => {
     if (first === null) return;
     await page.click(`#board [data-index="${first}"]`);
     await waitForSound(page, 'play');
+  });
+
+  test('mismatches, losing and winning can be heard', async (t) => {
+    const lost = await open(t, { seed: seedLostByDrawing() });
+    await lost.page.waitForFunction(() => window.played.length > 0);
+    await lost.page.click(cardAt(lost.game.board.findIndex((_, i) => isOpen(lost.game, i) && !canPlay(lost.game, i))));
+    await waitForSound(lost.page, 'wrong');
+    while (lost.game.stock.length > 0) await move(lost.page, lost.game, null);
+    await waitForSound(lost.page, 'lose');
+
+    const { page, game } = await open(t);
+    await page.waitForFunction(() => window.played.length > 0);
+    for (const index of solve(game)) await move(page, game, index);
+    await waitForSound(page, 'win');
+    assert.ok(!await page.evaluate(() => window.played.includes('lose')));
+  });
+
+  test('a broken save of the switches leaves sound on', async (t) => {
+    const { page, errors } = await openHome(t);
+    await page.evaluate(() => localStorage.setItem('jem-solitaire-sound', '{'));
+    await page.reload();
+    await page.click('#home-rules');
+    for (const id of ['#music-switch', '#effects-switch']) assert.equal(await page.getAttribute(id, 'aria-checked'), 'true');
+    assert.deepEqual(errors, []);
   });
 
   test('music and sound effects can be turned off, and stay off', async (t) => {

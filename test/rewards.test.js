@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { START_COINS } from '../src/economy.js';
 import { GIFTS } from '../src/gifts.js';
-import { PACK_SIZE, priceOf, SETS } from '../src/stickers.js';
+import { PACK_SIZE, priceOf, SETS, STICKERS } from '../src/stickers.js';
 import { openHome } from './browser.js';
 
 const [SET] = SETS;
@@ -29,6 +29,31 @@ describe('rewards', { concurrency: 4 }, () => {
     await page.click('#claim');
     assert.equal(await page.innerText('#home-coins'), String(START_COINS + GIFTS[0].coins + GIFTS[1].coins));
     assert.deepEqual(errors, []);
+  });
+
+  test('the gift is offered again when the player returns on a new day', async (t) => {
+    const { page } = await openHome(t, { saved: { gift: { day: 2, last: '2027-01-05' } } });
+    const returnOn = async (day) => {
+      await page.clock.setFixedTime(new Date(2027, 0, day, 12));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    };
+    await returnOn(5);
+    assert.ok(!await isReady(page, '#gift-button'));
+    await returnOn(6);
+    assert.ok(await isReady(page, '#gift-button'));
+    await page.click('#gift-button');
+    await page.click('#claim');
+    assert.equal(await page.innerText('#stickers-button'), `Stickers (${GIFTS[2].packs})`);
+    assert.ok(await isReady(page, '#stickers-button'));
+  });
+
+  test('duplicates become tokens', async (t) => {
+    const { page } = await openHome(t, { saved: { packs: 1, stickers: STICKERS.map(({ id }) => id) } });
+    await page.click('#stickers-button');
+    await page.click('#open-pack');
+    const earned = await page.locator('#opened .tokens').allInnerTexts();
+    assert.equal(earned.length, PACK_SIZE);
+    assert.equal(Number(await page.innerText('#tokens')), earned.reduce((sum, value) => sum + Number(value), 0));
   });
 
   test('packs are opened into the sticker book', async (t) => {

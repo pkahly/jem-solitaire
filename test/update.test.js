@@ -48,6 +48,31 @@ describe('updates', { concurrency: 4 }, () => {
     assert.equal(loads.count, 0);
   });
 
+  test('an error page from the server is not a new version', async (t) => {
+    const { page } = await openHome(t);
+    let loads = 0;
+    page.on('load', () => loads++);
+    await page.route((url) => url.pathname.endsWith('/jem-solitaire/'), (route) =>
+      route.fulfill({ status: 503, body: '<script src="src/ui.js?v=0123456789"></script>' }));
+    await Promise.all([page.waitForResponse((response) => response.status() === 503), returnToPage(page)]);
+    await page.waitForTimeout(300);
+    assert.equal(loads, 0);
+  });
+
+  test('an outdated game that cannot remember reloading does not reload', async (t) => {
+    const { page, errors } = await openHome(t);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    });
+    await page.reload();
+    const loads = await release(page);
+    await returnToPage(page);
+    await page.waitForTimeout(500);
+    assert.equal(loads.count, 0);
+    assert.ok(await page.isVisible('#play'));
+    assert.deepEqual(errors, []);
+  });
+
   test('a current game, or one without a connection, does not reload', async (t) => {
     const { page, errors } = await openHome(t);
     let loads = 0;

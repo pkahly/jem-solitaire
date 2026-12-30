@@ -2,36 +2,15 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardName, seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, restockCost, SCENE_COINS, START_COINS, undoCost, wildCost } from '../src/economy.js';
-import { canPlay, draw, hasMatch, isLost, isOpen, isWon, play, playWild, undo } from '../src/game.js';
+import { canPlay, draw, hasMatch, isOpen, isWon, play, playWild, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import { ALBUMS, SCENES } from '../src/scenes.js';
 import { dealWinnable, solve } from '../src/solver.js';
-import { open, openHome } from './browser.js';
+import { cardAt, move, open, openHome, seedLostByDrawing } from './browser.js';
 
-const cardAt = (index) => `#board [data-index="${index}"]`;
 const text = (page, selector) => page.innerText(selector);
 const coins = async (page) => Number(await text(page, '#coins'));
 const currentLabel = (page) => page.getAttribute('#current', 'aria-label');
-
-/** Makes a move on the page and in the matching game. */
-async function move(page, game, index) {
-  if (index === null) {
-    await page.click('#stock');
-    draw(game);
-  } else {
-    await page.click(cardAt(index));
-    play(game, index);
-  }
-}
-
-/** Finds a deal that is lost by drawing every card. */
-function seedLostByDrawing() {
-  for (let seed = 1; ; seed++) {
-    const game = dealWinnable(LEVELS[0], seededRng(seed));
-    while (draw(game));
-    if (isLost(game)) return seed;
-  }
-}
 
 /** Finds a deal of the third level whose solution completes a streak. */
 function seedWithReward() {
@@ -42,6 +21,23 @@ function seedWithReward() {
       else play(game, index);
     }
     if (game.rewards > 0) return seed;
+  }
+}
+
+/** Finds a deal, and moves in it, that end with an empty draw pile in a state that is `wanted`. */
+function findEmptyPile(level, wanted) {
+  for (let seed = 1; ; seed++) {
+    const solution = solve(dealWinnable(LEVELS[level - 1], seededRng(seed)));
+    for (let count = 0; count < solution.length; count++) {
+      const game = dealWinnable(LEVELS[level - 1], seededRng(seed));
+      const moves = solution.slice(0, count);
+      for (const index of moves) {
+        if (index === null) draw(game);
+        else play(game, index);
+      }
+      while (draw(game)) moves.push(null);
+      if (wanted(game)) return { seed, moves };
+    }
   }
 }
 
@@ -141,6 +137,64 @@ describe('the page', { concurrency: 4 }, () => {
     await page.click('#stock');
     assert.ok(await page.isVisible('#restock'));
     assert.equal(await coins(page), START_COINS);
+  });
+
+  test('a wild card can be bought after running out', async (t) => {
+    const { page, game } = await open(t, { seed: seedLostByDrawing() });
+    while (game.stock.length > 0) await move(page, game, null);
+    await page.locator('#result[open]').waitFor();
+    assert.match(await text(page, '#buy-wild'), new RegExp(`${wildCost(0)}$`));
+    await page.click('#buy-wild');
+    assert.equal(await page.isVisible('#result'), false);
+    assert.equal(await currentLabel(page), 'Current card: wild card');
+    assert.equal(await coins(page), START_COINS - wildCost(0));
+  });
+
+  test('a player without coins can still take back a loss', async (t) => {
+    const { page, game } = await open(t, { seed: seedLostByDrawing(), coins: 0 });
+    while (game.stock.length > 0) await move(page, game, null);
+    await page.locator('#result[open]').waitFor();
+    for (const id of ['#restock', '#buy-wild']) assert.equal(await page.isEnabled(id), false, id);
+    await page.click('#take-back');
+    assert.equal(await text(page, '#stock-count'), '1');
+    assert.equal(await coins(page), 0);
+  });
+
+  test('play goes on from an empty draw pile while a card matches', async (t) => {
+    const { seed, moves } = findEmptyPile(1, hasMatch);
+    const { page, game } = await open(t, { seed });
+    for (const index of moves) await move(page, game, index);
+    assert.equal(await page.isVisible('#result'), false);
+    await page.click('#stock');
+    assert.match(await text(page, '#result-title'), /draw pile is empty/i);
+    assert.equal(await page.isVisible('#buy-wild'), false);
+    await page.click('#keep-playing');
+    assert.equal(await page.isVisible('#result'), false);
+    assert.equal(await coins(page), game.coins);
+    await move(page, game, game.board.findIndex((_, i) => canPlay(game, i)));
+    assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
+  });
+
+  test('a wild card in hand is suggested when nothing else is left', async (t) => {
+    const { seed, moves } = findEmptyPile(6, (game) => game.wilds > 0 && !hasMatch(game) && !isWon(game));
+    const { page, game } = await open(t, { level: 6, seed });
+    for (const index of moves) await move(page, game, index);
+    assert.match(await text(page, '#status'), /play your wild card/i);
+    assert.equal(await page.isVisible('#result'), false);
+    assert.equal(await page.getAttribute('#wild', 'aria-label'), `Play a wild card: ${game.wilds} left`);
+    await page.click('#wild');
+    assert.equal(await currentLabel(page), 'Current card: wild card');
+    assert.equal(await coins(page), game.coins);
+  });
+
+  test('closing a win with Escape leads home', async (t) => {
+    const { page, game } = await open(t);
+    for (const index of solve(game)) await move(page, game, index);
+    await page.locator('#result[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#play').waitFor();
+    assert.equal(await text(page, '#stars'), '1');
+    assert.match(await text(page, '#play'), /^Play\s+Level 2$/);
   });
 
   test('a wild card can be bought and played on anything', async (t) => {

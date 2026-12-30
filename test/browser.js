@@ -3,6 +3,8 @@ import { after, before } from 'node:test';
 import { chromium } from 'playwright';
 import { seededRng } from '../src/deck.js';
 import { entryCost, START_COINS } from '../src/economy.js';
+import { draw, isLost, play } from '../src/game.js';
+import { LEVELS } from '../src/levels.js';
 import { layoutOf } from '../src/progress.js';
 import { dealWinnable } from '../src/solver.js';
 import { serve } from './site.js';
@@ -78,4 +80,26 @@ export async function open(t, { level = 1, seed = 1, coins = START_COINS, multip
   await page.click(`[data-multiplier="${multiplier}"]`);
   await page.locator('#board .card').first().waitFor();
   return { page, errors, game: dealWinnable(layoutOf(level - 1), seededRng(seed), { coins, multiplier }) };
+}
+
+export const cardAt = (index) => `#board [data-index="${index}"]`;
+
+/** Makes a move on the page and in the matching game. */
+export async function move(page, game, index) {
+  if (index === null) {
+    await page.click('#stock');
+    draw(game);
+  } else {
+    await page.click(cardAt(index));
+    play(game, index);
+  }
+}
+
+/** Finds a deal that is lost by drawing every card. */
+export function seedLostByDrawing() {
+  for (let seed = 1; ; seed++) {
+    const game = dealWinnable(LEVELS[0], seededRng(seed));
+    while (draw(game));
+    if (isLost(game)) return seed;
+  }
 }
