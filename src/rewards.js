@@ -1,4 +1,5 @@
 /** The daily gift and the sticker book. */
+import { assetUrl } from './assets.js';
 import { dayOf, GIFTS } from './gifts.js';
 import { $, animate, makeButton, showTabs } from './page.js';
 import { buySticker, canClaimGift, claimGift, openPack } from './progress.js';
@@ -40,7 +41,7 @@ function renderGift() {
 
 function makeSticker({ id, name }) {
   const image = new Image();
-  image.src = `assets/stickers/${id}.webp`;
+  image.src = assetUrl(`stickers/${id}.webp`);
   image.alt = '';
   return makeElement('span', 'sticker', image, name);
 }

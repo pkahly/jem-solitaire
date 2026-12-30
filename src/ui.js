@@ -10,6 +10,7 @@ import { ALBUMS, SCENES } from './scenes.js';
 import { initSound, isWanted, playEffect, setMusicScreen, toggle } from './sound.js';
 import { showScene, showTask } from './stage.js';
 import { closeTable, openTable } from './table.js';
+import { applyUpdate, checkForUpdate, wasUpdated } from './update.js';
 
 const params = new URLSearchParams(location.search);
 const rng = params.has('seed') ? seededRng(Number(params.get('seed'))) : Math.random;
@@ -50,6 +51,19 @@ function showHome() {
   closeTable();
   renderHome();
   showScreen('home');
+  updateWhenIdle();
+}
+
+/** Loads a new version of the game, unless that would interrupt something. */
+function updateWhenIdle() {
+  if (!$('home').hidden && !document.querySelector('dialog[open]')) applyUpdate();
+}
+
+/** Looks for a new version whenever the player comes back to the game. */
+async function lookForUpdate() {
+  if (document.hidden) return;
+  await checkForUpdate();
+  updateWhenIdle();
 }
 
 function showLevel() {
@@ -210,5 +224,10 @@ initRewards(progress, rng, () => {
 });
 for (const kind of ['music', 'effects']) showSwitch(kind);
 drawScene();
-if (progress.game) showLevel();
+// Updates happen on the home screen, so they lead back there.
+const updated = wasUpdated();
+if (progress.game && !updated) showLevel();
 else showHome();
+
+document.addEventListener('visibilitychange', lookForUpdate);
+lookForUpdate();

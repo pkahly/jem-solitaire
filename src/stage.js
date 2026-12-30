@@ -1,4 +1,5 @@
 /** Shows a scene of the album, as far as it is restored. */
+import { assetUrl } from './assets.js';
 import { animate } from './page.js';
 import { LAYERS } from './scenes.js';
 
@@ -6,7 +7,7 @@ function makeLayer({ id }, layer) {
   const image = new Image();
   image.className = 'layer';
   image.dataset.layer = layer;
-  image.src = `assets/scenes/${id}/${layer}.webp`;
+  image.src = assetUrl(`scenes/${id}/${layer}.webp`);
   image.alt = '';
   return image;
 }
@@ -14,7 +15,7 @@ function makeLayer({ id }, layer) {
 function makeObject({ image: name, x, y, width }) {
   const image = new Image();
   image.className = 'object';
-  image.src = `assets/creatures/${name}.webp`;
+  image.src = assetUrl(`creatures/${name}.webp`);
   image.alt = '';
   Object.assign(image.style, { left: `${x - width / 2}%`, bottom: `${100 - y}%`, width: `${width}%` });
   return image;

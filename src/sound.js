@@ -1,4 +1,8 @@
-/** Music and sound effects, and whether the player wants them. Browsers allow both after the first tap or key. */
+/**
+ * Music and sound effects, and whether the player wants them. Most browsers allow them only after the first
+ * tap or key. Some allow music at once, for example in an installed game.
+ */
+import { assetUrl } from './assets.js';
 import { browserStore } from './store.js';
 
 export const EFFECTS = [
@@ -8,12 +12,12 @@ export const EFFECTS = [
 export const MUSIC = { home: 'music-home', level: 'music-level' };
 
 const KEY = 'jem-solitaire-sound';
-const urlOf = (name) => `assets/sounds/${name}.mp3`;
+const urlOf = (name) => assetUrl(`sounds/${name}.mp3`);
 
 const wanted = { music: true, effects: true };
 const buffers = {};
 const tracks = {};
-/** Null until sound is allowed. */
+/** Plays the effects. Null until the first tap or key. */
 let context = null;
 let screen = 'home';
 
@@ -33,12 +37,11 @@ function makeTrack(name) {
 
 /** Plays the track of the current screen, if any, and pauses the others. */
 function updateMusic() {
-  if (!context) return;
   const current = wanted.music && !document.hidden ? MUSIC[screen] : null;
   for (const [name, audio] of Object.entries(tracks)) if (name !== current) audio.pause();
   if (!current) return;
   tracks[current] ??= makeTrack(current);
-  tracks[current].play().catch(() => { /* The next tap tries again. */ });
+  tracks[current].play().catch(() => { /* The first tap or key tries again. */ });
 }
 
 /** Starts sound on the first tap or key, and continues it after an interruption. */
@@ -83,6 +86,7 @@ export function initSound() {
     const saved = JSON.parse(browserStore()?.getItem(KEY) ?? '{}');
     for (const kind of Object.keys(wanted)) wanted[kind] = saved[kind] !== false;
   } catch { /* Keep the defaults. */ }
-  for (const event of ['click', 'keydown']) document.addEventListener(event, allowSound, { capture: true });
+  // What counts as a tap differs between browsers.
+  for (const event of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(event, allowSound, { capture: true });
   document.addEventListener('visibilitychange', updateMusic);
 }

@@ -30,17 +30,31 @@ test('the music is credited in the game and in the source list', () => {
 });
 
 describe('sound', { concurrency: 4 }, () => {
-  test('music starts with the first tap, and changes with the screen', async (t) => {
-    const { page, errors } = await openHome(t);
-    assert.deepEqual(await music(page), []);
-    await page.click('#play');
+  test('music starts at once where the browser allows it, and changes with the screen', async (t) => {
+    const { page, errors } = await openHome(t, { autoplay: true });
     await waitForMusic(page, MUSIC.home);
+    await page.click('#play');
     await page.click('[data-multiplier="1"]');
     await waitForMusic(page, MUSIC.level);
     await page.click('#leave');
     await waitForMusic(page, MUSIC.home);
     assert.deepEqual(errors, []);
   });
+
+  for (const [name, start] of Object.entries({
+    'a tap on the scene': (page) => page.touchscreen.tap(195, 400),
+    'a click on the scene': (page) => page.mouse.click(195, 400),
+    'a key': (page) => page.keyboard.press('Tab'),
+  })) {
+    test(`otherwise music starts with ${name}`, async (t) => {
+      const { page, errors } = await openHome(t, { hasTouch: true });
+      await page.waitForTimeout(200);
+      assert.deepEqual(await music(page), []);
+      await start(page);
+      await waitForMusic(page, MUSIC.home);
+      assert.deepEqual(errors, []);
+    });
+  }
 
   test('moves can be heard', async (t) => {
     const { page, game } = await open(t);

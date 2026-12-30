@@ -13,18 +13,27 @@ export const SCREENS = {
 };
 
 let browser;
+/** Lets pages play sound before the first tap. */
+let autoplayBrowser;
 let site;
-before(async () => { [browser, site] = await Promise.all([chromium.launch(), serve()]); });
+before(async () => { 
+  [browser, autoplayBrowser, site] = await Promise.all([
+    ...['user-gesture-required', 'no-user-gesture-required'].map((policy) => chromium.launch({
+      ignoreDefaultArgs: ['--autoplay-policy=user-gesture-required'], args: [`--autoplay-policy=${policy}`],
+    })),
+    serve(),
+  ]);
+ });
 after(async () => {
-  await browser?.close();
+  await Promise.all([browser?.close(), autoplayBrowser?.close()]);
   site?.close();
 });
 
 /** Opens the home screen of a player with some progress. Options are the progress, with rewards in `saved`, and those of a browser page. */
 export async function openHome(t, {
-  level = 1, stars = level - 1, coins = START_COINS, scene = 0, done = [], saved = {}, seed = 1, viewport: [width, height] = SCREENS.phone, ...options
+  level = 1, stars = level - 1, coins = START_COINS, scene = 0, done = [], saved = {}, seed = 1, autoplay = false, viewport: [width, height] = SCREENS.phone, ...options
 } = {}) {
-  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
+  const page = await (autoplay ? autoplayBrowser : browser).newPage({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
   t.after(() => page.close());
   const errors = [];
   page.on('pageerror', (error) => errors.push(error));

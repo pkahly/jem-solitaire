@@ -1,4 +1,5 @@
 /** The screen of a level: its board, streak and hand. */
+import { assetUrl } from './assets.js';
 import { cardName, makeDeck } from './deck.js';
 import { payout, restockCost, streakCoins, undoCost, wildCost } from './economy.js';
 import {
@@ -34,7 +35,7 @@ function paint(element, face) {
   element.classList.toggle('bonus', bonus > 0);
   for (const item of ['key', 'jar']) element.classList.toggle(item, face === item);
   element.dataset.bonus = bonus ? `+${bonus}` : '';
-  element.style.backgroundImage = face && face !== WILD && !isItem(face) ? `url("assets/cards/${face}.svg")` : '';
+  element.style.backgroundImage = face && face !== WILD && !isItem(face) ? `url("${assetUrl(`cards/${face}.svg`)}")` : '';
 }
 
 const currentName = () => (game.current === WILD ? 'wild card' : cardName(game.current));
@@ -312,4 +313,4 @@ $('wild').addEventListener('click', tapWild);
 $('stock').addEventListener('click', tapStock);
 
 paint($('stock'), 'back');
-for (const card of makeDeck()) new Image().src = `assets/cards/${card}.svg`;
+for (const card of makeDeck()) new Image().src = assetUrl(`cards/${card}.svg`);
