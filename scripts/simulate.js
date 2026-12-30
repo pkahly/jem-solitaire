@@ -4,7 +4,7 @@
  */
 import { seededRng } from '../src/deck.js';
 import { entryCost } from '../src/economy.js';
-import { bonusSize, canPlay, createGame, draw, isWon, matches, play, playWild, WILD } from '../src/game.js';
+import { canPlay, createGame, draw, isWon, play, playWild } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import { solve } from '../src/solver.js';
 
@@ -15,22 +15,23 @@ const rng = seededRng(1);
 
 const playable = (game) => game.board.flatMap((_, i) => (canPlay(game, i) ? [i] : []));
 
-/** The length of the longest run of plays, counting only cards that can be seen now or lie beneath them. */
-function longestRun({ covers }, board, current, depth) {
+/** The game after playing a card. */
+function after(game, index) {
+  const next = { ...game, past: [] };
+  play(next, index);
+  return next;
+}
+
+/** The length of the longest run of plays without drawing. */
+function longestRun(game, depth) {
   if (depth === 0) return 0;
-  let best = 0;
-  board.forEach((card, i) => {
-    if (card === null || bonusSize(card) || !covers[i].every((j) => board[j] === null || bonusSize(board[j]))) return;
-    if (current !== WILD && !matches(card, current)) return;
-    best = Math.max(best, 1 + longestRun({ covers }, board.with(i, null), card, depth - 1));
-  });
-  return best;
+  return playable(game).reduce((best, i) => Math.max(best, 1 + longestRun(after(game, i), depth - 1)), 0);
 }
 
 const PLAYERS = {
   random: (game, options) => options[Math.floor(rng() * options.length)],
   careful(game, options) {
-    const runs = options.map((i) => longestRun(game, game.board.with(i, null), game.board[i], FORESIGHT));
+    const runs = options.map((i) => longestRun(after(game, i), FORESIGHT));
     return options[runs.indexOf(Math.max(...runs))];
   },
 };

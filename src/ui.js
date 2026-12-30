@@ -6,6 +6,7 @@ import {
   canDoTask, canEnter, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, nextScene, record, save,
 } from './progress.js';
 import { SCENES } from './scenes.js';
+import { initSound, isWanted, playEffect, setMusicScreen, toggle } from './sound.js';
 import { showScene, showTask } from './stage.js';
 import { closeTable, openTable } from './table.js';
 
@@ -15,10 +16,18 @@ const rng = params.has('seed') ? seededRng(Number(params.get('seed'))) : Math.ra
 const progress = load();
 const stakes = [...document.querySelectorAll('[data-multiplier]')];
 
+/** What to know about the special cards of a level. */
+const TIPS = {
+  runner: 'Cards with an arrow go up or down one rank with every move.',
+  locked: 'Uncover every key to open the padlocks.',
+  thicket: 'Uncover every firefly jar to clear the thicket.',
+};
+
 const levelName = () => `Level ${progress.level + 1}`;
 
 function showScreen(id) {
   for (const screen of ['home', 'level']) $(screen).hidden = screen !== id;
+  setMusicScreen(id);
 }
 
 const currentScene = () => SCENES[progress.scene];
@@ -61,6 +70,10 @@ function showEntry() {
   $('entry-text').textContent = canEnter(progress, 0)
     ? 'Not enough coins. Practice is free, and winning it pays for a level.'
     : 'A higher stake costs more, and multiplies the coins you earn.';
+  const { cards } = layoutOf(progress.level);
+  const tips = Object.keys(TIPS).filter((mark) => cards.some((card) => card[mark])).map((mark) => TIPS[mark]);
+  $('entry-tips').textContent = tips.join('\n');
+  $('entry-tips').hidden = tips.length === 0;
   $('entry').showModal();
 }
 
@@ -97,6 +110,7 @@ async function restoreTask(task) {
   if (!doTask(progress, task)) return;
   save(progress);
   renderHome();
+  playEffect('restore');
   await showTask($('scene'), currentScene().tasks[task]);
   // Something else may have been opened meanwhile.
   if (isSceneDone(progress) && !$('home').hidden && !document.querySelector('dialog[open]')) showSceneDone();
@@ -108,6 +122,7 @@ function showSceneDone() {
   $('scene-done-text').textContent = more ? `You earned ${SCENE_COINS} coins.`
     : 'The whole woodland is back to life. Keep playing to collect stars and coins.';
   $('next-scene').hidden = !more;
+  playEffect('win');
   $('scene-done').showModal();
 }
 
@@ -147,6 +162,7 @@ for (const button of stakes) {
     $('entry').close();
     if (!enter(progress, Number(button.dataset.multiplier), rng)) return;
     save(progress);
+    playEffect('deal');
     showLevel();
   });
 }
@@ -170,8 +186,20 @@ $('give-up').addEventListener('click', () => {
 });
 // Closing the win with Escape also leads on.
 $('result').addEventListener('close', () => { if (!$('level').hidden && !progress.game) showHome(); });
+const showSwitch = (kind) => $(`${kind}-switch`).setAttribute('aria-checked', isWanted(kind));
+for (const kind of ['music', 'effects']) {
+  $(`${kind}-switch`).addEventListener('click', () => {
+    toggle(kind);
+    showSwitch(kind);
+  });
+}
+document.addEventListener('click', ({ target }) => {
+  if (target.closest('button:not(.card, #undo, #take-back)')) playEffect('tap');
+});
 for (const id of ['rules-button', 'home-rules']) $(id).addEventListener('click', () => $('rules').showModal());
 
+initSound();
+for (const kind of ['music', 'effects']) showSwitch(kind);
 drawScene();
 if (progress.game) showLevel();
 else showHome();

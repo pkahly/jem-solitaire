@@ -130,14 +130,16 @@ button > .coins { margin-left: .5em; }
 }
 
 /* Cards that are not from the deck. */
-.card.wild, .card.bonus { background: linear-gradient(#fffdf5, #f6e7c1); }
-.card.wild::before, .card.bonus::before {
+.card:is(.wild, .bonus, .key, .jar) { background: linear-gradient(#fffdf5, #f6e7c1); }
+.card:is(.wild, .bonus, .key, .jar)::before {
   position: absolute;
   inset: 12% 12% 30%;
   background: url("assets/icons/ruby.svg") center / contain no-repeat;
   content: "";
 }
 .card.bonus::before { background-image: url("assets/icons/sapphire.svg"); }
+.card.key::before { inset: 6% 12% auto; height: 26%; background-image: url("assets/specials/key.webp"); }
+.card.jar::before { inset: 5% 12% auto; height: 60%; background-image: url("assets/specials/jar.webp"); }
 .card.bonus::after {
   position: absolute;
   inset: auto 0 6%;
@@ -148,6 +150,44 @@ button > .coins { margin-left: .5em; }
   text-align: center;
   content: attr(data-bonus);
 }
+
+#board .locked::before {
+  position: absolute;
+  inset: 22% 20%;
+  background: url("assets/specials/lock.webp") center / contain no-repeat;
+  content: "";
+}
+/* The way a runner goes. */
+#board [data-runner]::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  translate: -50% -50%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #b45309;
+  color: #fff;
+  font-size: calc(var(--card) * .2);
+  line-height: 1;
+  content: attr(data-runner);
+}
+
+#thicket {
+  position: absolute;
+  left: calc(var(--unit) * (var(--x) - .15));
+  top: calc(var(--unit) * (var(--y) - .15));
+  width: calc(var(--unit) * (var(--width) + .3));
+  height: calc(var(--unit) * (var(--height) + .3));
+  background: url("assets/specials/thicket.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 6px #0009);
+  pointer-events: none;
+}
+#thicket .badge { inset: 45% 0 auto; display: flex; align-items: center; justify-content: center; padding: .2em .7em; font-size: 1.1em; }
+#thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp") center / contain no-repeat; content: ""; }
 
 footer { padding: 6px 12px 12px; background: #0b2239a6; }
 #status { min-height: 1.3em; margin-bottom: 6px; text-align: center; }
@@ -223,6 +263,12 @@ dialog button { display: inline-flex; align-items: center; }
 #result-text { white-space: pre-line; }
 #result .stars { margin-bottom: 6px; font-size: 1.6rem; }
 #entry { text-align: center; }
+#entry-tips { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #fef3c7; white-space: pre-line; }
+#switches { display: flex; gap: 10px; margin-bottom: 10px; }
+#switches button::after { margin-left: .5em; font-weight: 700; content: "off"; }
+#switches [aria-checked="true"]::after { content: "on"; }
+#switches [aria-checked="false"] { background: #64748b; }
+dialog h3 { margin: 14px 0 4px; font-size: 1.05rem; }
 #stakes { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #stakes button { flex-direction: column; justify-content: center; padding: 8px 4px; font-size: 1.1rem; font-weight: 700; }
 #stakes .coins { margin: 0; font-size: 1rem; }

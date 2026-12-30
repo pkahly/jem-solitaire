@@ -37,6 +37,18 @@ test('counts on the cards from bonus cards', () => {
   assert.equal(solve(deal('2S')), null);
 });
 
+test('counts on runners changing with every move', () => {
+  const cards = [{ x: 0, y: 0, runner: 1 }, { x: 2, y: 0 }];
+  const deal = (runner) => createGame({ level: { ...LEVEL, stock: 0, cards }, deck: [runner, '6H', '5C'] });
+  assert.deepEqual(solve(deal('4S')), [1, 0]);
+  assert.equal(solve(deal('9S')), null);
+});
+
+test('counts on keys and jars to open cards', () => {
+  const cards = [{ x: 0, y: 0, key: true }, { x: 0, y: 0.5 }, { x: 2, y: 0, locked: true }];
+  assert.deepEqual(solve(createGame({ level: { ...LEVEL, stock: 0, cards }, deck: ['6H', '7S', '5C'] })), [1, 2]);
+});
+
 test('solves on from a wild card', () => {
   const game = gameWith(['9H', '9S', '8D', '5C', '2H', '3H']);
   playWild(game);

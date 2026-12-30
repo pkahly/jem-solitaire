@@ -112,18 +112,21 @@ Nothing is generated; everything is found online with a license that allows use 
 | Items | [Food and drink](https://opengameart.org/content/glitch-food-drink-items-svg), [furniture](https://opengameart.org/content/glitch-furniture-svg), [misc](https://opengameart.org/content/glitch-misc-assets-svg), [achievement badges](https://opengameart.org/content/glitch-achievements-svg) (SVG), [100 icons](https://opengameart.org/content/100-glitch-icons) |
 | Scenery pieces | [Forest and meadow](https://opengameart.org/content/glitch-groddle-forestmeadow-terrain-svg), [alpine](https://opengameart.org/content/glitch-alpine-landscape-svg), [cave](https://opengameart.org/content/glitch-ilmenskie-undergroundcave-terrain-svg), [desert](https://opengameart.org/content/glitch-ix-desert-terrain-svg) (SVG) |
 | Finished backgrounds | [Layered samples](https://opengameart.org/content/hd-multi-layer-parallex-background-samples-of-glitch-game-assets) (43 MB), [all environments](https://opengameart.org/content/glitch-background-assets) (PNG, 107 MB) |
-| Music and sounds | [Music](https://archive.org/details/glitch-mmo-tiny-speck-music), [sounds](https://archive.org/details/glitch-mmo-sfx-tiny-speck) (MP3) |
 
 Limits:
 
 - Ready-made characters are creatures. People exist only as avatar parts (faces, hair, clothes) to assemble, and some parts converted badly.
-- The music and sounds are listed as CC0 by their uploader, citing Glitch's own licensing page. Check that page before using them.
+- Its music and sounds are not used. Only a third-party [upload](https://archive.org/details/glitch-mmo-tiny-speck-music) lists them as CC0, while the composer's [album](https://danielsimmons.bandcamp.com/album/glitch-soundtrack-vol-1-soundscapes-of-ur) says "all rights reserved".
 - Only the files a scene uses go in this repository, resized for the web.
 
 ### Other packs
 
 - CraftPix [fairy-tale](https://opengameart.org/content/fairy-tale-2d-backgrounds) and [cartoon](https://opengameart.org/content/fantasy-cartoon-game-backgrounds) backgrounds: brighter and closest to the target's look, four each. OGA-BY 3.0, so credit is required. No matching characters or items found.
 - Kenney's packs: CC0, simple and flat. Useful for buttons and panels.
+
+### Sound
+
+Music by Kevin MacLeod ([Incompetech](https://incompetech.com)), CC BY 4.0, credited in the game. Sound effects by Kenney, CC0.
 
 ### Cards
 
@@ -141,7 +144,7 @@ Each is written test first and ends playable.
 2. **Streaks and boosters (done).** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
-5. **Variety.** Runner cards, locks, the token obstacle, more layouts, sound and music.
+5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), 16 layouts, sound and music.
 6. **Extras.** Daily gift, stickers, a second album. Installing to the home screen is done.
 
 ## 6. Decisions

@@ -30,6 +30,29 @@ export async function openHome(t, {
   page.on('pageerror', (error) => errors.push(error));
   page.on('response', (response) => { if (response.status() >= 400) errors.push(response.url()); });
   page.setDefaultTimeout(5000);
+  // Records the sounds that start, by file name, in `window.played`.
+  await page.addInitScript(() => {
+    window.played = [];
+    const names = new WeakMap();
+    const { decodeAudioData } = BaseAudioContext.prototype;
+    const { arrayBuffer } = Response.prototype;
+    Response.prototype.arrayBuffer = async function named() {
+      const data = await arrayBuffer.call(this);
+      names.set(data, this.url.match(/([\w-]+)\.mp3/)[1]);
+      return data;
+    };
+    BaseAudioContext.prototype.decodeAudioData = async function named(data) {
+      const name = names.get(data);
+      const buffer = await decodeAudioData.call(this, data);
+      names.set(buffer, name);
+      return buffer;
+    };
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function named(...options) {
+      window.played.push(names.get(this.buffer));
+      return start.apply(this, options);
+    };
+  });
   await page.addInitScript((progress) => {
     if (!localStorage.getItem('jem-solitaire')) localStorage.setItem('jem-solitaire', progress);
   }, JSON.stringify({ version: 1, level: level - 1, stars, coins, scene, done, game: null }));

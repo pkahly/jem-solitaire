@@ -111,14 +111,6 @@ test('missing, broken or unusable saves start a new game', () => {
   save(newProgress(), undefined);
 });
 
-test('a level under way that no longer fits its layout is dropped, but not the progress', () => {
-  const store = memoryStore();
-  const progress = newProgress();
-  enter(progress, 1, rng());
-  save({ ...progress, level: 1 }, store);
-  assert.deepEqual(load(store), { ...progress, level: 1, game: null });
-});
-
 test('progress saved before there were scenes keeps its stars', () => {
   assert.deepEqual(load(memoryStore('{"version":1,"level":7,"stars":7,"coins":50,"game":null}')),
     { ...newProgress(), level: 7, stars: 7, coins: 50 });
@@ -163,4 +155,23 @@ test('the last scene stays restored', () => {
   assert.ok(isSceneDone(progress) && !hasNextScene(progress));
   assert.ok(!nextScene(progress));
   assert.ok(isSceneDone(progress));
+});
+
+test('a saved game whose level has another layout by now returns what entering it cost', () => {
+  const progress = { ...newProgress(), level: 3, coins: 5000 };
+  enter(progress, 2, rng());
+  const store = memoryStore(JSON.stringify({ version: 1, ...progress, game: { ...progress.game, board: ['5H'] } }));
+  assert.deepEqual(load(store), { ...newProgress(), level: 3, coins: 5000 });
+});
+
+test('a saved game must have the special cards of its layout', () => {
+  const level = LEVELS.findIndex(({ cards }) => cards.some(({ key }) => key));
+  const progress = { ...newProgress(), level };
+  enter(progress, 1, rng());
+  const store = memoryStore();
+  save(progress, store);
+  assert.ok(load(store).game);
+  progress.game.board = progress.game.board.map((card) => (card === 'key' ? '5H' : card));
+  save(progress, store);
+  assert.equal(load(store).game, null);
 });

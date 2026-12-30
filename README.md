@@ -2,7 +2,7 @@
 
 A TriPeaks-style solitaire adventure for desktop and phone browsers. No build step or runtime dependencies.
 
-The design and milestones are in [docs/PLAN.md](docs/PLAN.md). The first album of scenes is playable.
+The design and milestones are in [docs/PLAN.md](docs/PLAN.md). The first album of scenes is playable, on 16 layouts.
 
 Play at <https://pkahly.github.io/jem-solitaire/>. Phones and desktop browsers can install it as an app from their menu.
 
@@ -22,6 +22,8 @@ After changing `style.css` or `src/`, run `npm run stamp`. It updates the versio
 - `src/solver.js`: finds winning plays, so that every deal can be won without buying anything
 - `src/progress.js`: level, stars and coins, saved in the browser's local storage
 - `src/scenes.js`: the album's scenes and their tasks
+- `src/sound.js`: music and sound effects, and their switches
+- `src/store.js`: the browser's local storage
 - `src/stage.js`: draws a scene as far as it is restored
 - `src/table.js`: the screen of a level
 - `src/ui.js`: home screen, tasks, album, and entering a level
@@ -31,4 +33,6 @@ After changing `style.css` or `src/`, run `npm run stamp`. It updates the versio
 
 For testing, `?seed=5` in the URL fixes the shuffles. To start over, clear the site's data in the browser.
 
-Card art: Adrian Kennard, CC0. See [assets/cards/SOURCE.md](assets/cards/SOURCE.md). Scenes, creatures and icons: Tiny Speck's Glitch, CC0. See `SOURCE.md` in [assets/scenes](assets/scenes/SOURCE.md), [assets/creatures](assets/creatures/SOURCE.md) and [assets/icons](assets/icons/SOURCE.md).
+Card art: Adrian Kennard, CC0. See [assets/cards/SOURCE.md](assets/cards/SOURCE.md). Scenes, creatures, special cards and icons: Tiny Speck's Glitch, CC0. See `SOURCE.md` in [assets/scenes](assets/scenes/SOURCE.md), [assets/creatures](assets/creatures/SOURCE.md), [assets/specials](assets/specials/SOURCE.md) and [assets/icons](assets/icons/SOURCE.md).
+
+Music: "Enchanted Valley" and "Fireflies and Stardust" by Kevin MacLeod (incompetech.com), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Sound effects: Kenney, CC0. See [assets/sounds/SOURCE.md](assets/sounds/SOURCE.md).

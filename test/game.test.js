@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDeck, seededRng } from '../src/deck.js';
 import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
-import { canPlay, canUndo, createGame, draw, isLost, isOpen, isWon, matches, nextReward, play, playWild, restock, undo } from '../src/game.js';
+import { canPlay, canUndo, createGame, draw, isItem, isLost, isOpen, isWon, matches, nextReward, play, playWild, restock, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 
 /** Two cards side by side, over a third. */
@@ -27,7 +27,7 @@ test('a deal uses each card once and leaves the rest out', () => {
     const game = createGame({ level, rng: seededRng(1) });
     assert.equal(game.board.length, level.cards.length);
     assert.equal(game.stock.length, level.stock);
-    const dealt = [...game.board.filter((card) => card[0] !== '+'), game.current, ...game.stock];
+    const dealt = [...game.board.filter((card) => !isItem(card)), game.current, ...game.stock];
     assert.equal(new Set(dealt).size, dealt.length);
     assert.ok(dealt.every((card) => makeDeck().includes(card)));
   }
@@ -261,4 +261,48 @@ test('a win cannot be taken back', () => {
   const game = gameWith(['7H', '5D', '6D'], '4C', ['2H', '4H']);
   for (const index of [1, 2, 0]) play(game, index);
   assert.ok(!canUndo(game));
+});
+
+const RUNNERS = [{ x: 0, y: 0, runner: 1 }, { x: 2, y: 0, runner: -1 }, { x: 4, y: 0 }, { x: 6, y: 0 }];
+
+test('runners go up or down one rank with every move, past the ace', () => {
+  const game = gameWith(['QH', '2S', '6D', '9C'], '5C', ['JD', '3H'], { cards: RUNNERS, spare: ['4C'] });
+  assert.ok(play(game, 2));
+  assert.deepEqual(game.board, ['KH', 'AS', null, '9C']);
+  draw(game);
+  assert.deepEqual(game.board, ['AH', 'KS', null, '9C']);
+  playWild(game);
+  assert.deepEqual(game.board, ['2H', 'QS', null, '9C']);
+});
+
+test('a runner is played with the rank it shows, and undo returns its rank', () => {
+  const game = gameWith(['4H', '2S', '6D', '9C'], '5C', [], { cards: RUNNERS });
+  play(game, 2);
+  assert.ok(play(game, 0));
+  assert.equal(game.current, '5H');
+  undo(game);
+  undo(game);
+  assert.deepEqual(game.board, ['4H', '2S', '6D', '9C']);
+});
+
+test('a lock opens with the last key', () => {
+  const cards = [{ x: 0, y: 0, key: true }, { x: 0, y: 0.5 }, { x: 2, y: 0, key: true }, { x: 2, y: 0.5 }, { x: 4, y: 0, locked: true }];
+  const game = gameWith(['6H', '7H', '8H'], '5C', [], { cards });
+  assert.deepEqual(game.board, ['key', '6H', 'key', '7H', '8H']);
+  play(game, 1);
+  assert.deepEqual(game.board, [null, null, 'key', '7H', '8H']);
+  assert.ok(!isOpen(game, 4));
+  play(game, 3);
+  assert.ok(isOpen(game, 4));
+  assert.ok(play(game, 4) && isWon(game));
+});
+
+test('the thicket clears with the last jar, which can uncover a bonus card', () => {
+  const cards = [{ x: 0, y: 0, jar: true }, { x: 0, y: 0.5 }, { x: 2, y: 0, thicket: true }, { x: 4, y: 0, bonus: 1, thicket: true }];
+  const game = gameWith(['6H', '7H'], '5C', [], { cards, spare: ['9H'] });
+  assert.ok(!isOpen(game, 2));
+  play(game, 1);
+  assert.ok(isOpen(game, 2));
+  assert.deepEqual(game.board, [null, null, '7H', null]);
+  assert.deepEqual(game.stock, ['9H']);
 });

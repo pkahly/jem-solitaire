@@ -8,22 +8,24 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=a2a406596e">
+  <link rel="stylesheet" href="style.css?v=90ea7f920d">
   <script type="importmap">
     { "imports": {
-      "./src/deck.js": "./src/deck.js?v=a2a406596e",
-      "./src/economy.js": "./src/economy.js?v=a2a406596e",
-      "./src/game.js": "./src/game.js?v=a2a406596e",
-      "./src/levels.js": "./src/levels.js?v=a2a406596e",
-      "./src/page.js": "./src/page.js?v=a2a406596e",
-      "./src/progress.js": "./src/progress.js?v=a2a406596e",
-      "./src/scenes.js": "./src/scenes.js?v=a2a406596e",
-      "./src/solver.js": "./src/solver.js?v=a2a406596e",
-      "./src/stage.js": "./src/stage.js?v=a2a406596e",
-      "./src/table.js": "./src/table.js?v=a2a406596e"
+      "./src/deck.js": "./src/deck.js?v=90ea7f920d",
+      "./src/economy.js": "./src/economy.js?v=90ea7f920d",
+      "./src/game.js": "./src/game.js?v=90ea7f920d",
+      "./src/levels.js": "./src/levels.js?v=90ea7f920d",
+      "./src/page.js": "./src/page.js?v=90ea7f920d",
+      "./src/progress.js": "./src/progress.js?v=90ea7f920d",
+      "./src/scenes.js": "./src/scenes.js?v=90ea7f920d",
+      "./src/solver.js": "./src/solver.js?v=90ea7f920d",
+      "./src/sound.js": "./src/sound.js?v=90ea7f920d",
+      "./src/stage.js": "./src/stage.js?v=90ea7f920d",
+      "./src/store.js": "./src/store.js?v=90ea7f920d",
+      "./src/table.js": "./src/table.js?v=90ea7f920d"
     } }
   </script>
-  <script type="module" src="src/ui.js?v=a2a406596e"></script>
+  <script type="module" src="src/ui.js?v=90ea7f920d"></script>
 </head>
 <body>
   <div id="scene" class="view" aria-hidden="true"></div>
@@ -32,7 +34,7 @@
     <header>
       <span id="stars" class="stars" role="img"></span>
       <span id="home-coins" class="coins" role="img"></span>
-      <button id="home-rules" type="button" aria-label="Rules">?</button>
+      <button id="home-rules" type="button" aria-label="Rules and sound">?</button>
     </header>
     <main><h1>Jem Solitaire</h1></main>
     <footer>
@@ -54,7 +56,7 @@
         <span id="reward"></span>
       </div>
       <span id="coins" class="coins" role="img"></span>
-      <button id="rules-button" type="button" aria-label="Rules">?</button>
+      <button id="rules-button" type="button" aria-label="Rules and sound">?</button>
     </header>
 
     <main id="table">
@@ -75,9 +77,10 @@
     </footer>
   </section>
 
-  <dialog id="entry" aria-labelledby="entry-title" aria-describedby="entry-text">
+  <dialog id="entry" aria-labelledby="entry-title" aria-describedby="entry-text entry-tips">
     <h2 id="entry-title"></h2>
     <p id="entry-text"></p>
+    <p id="entry-tips"></p>
     <form method="dialog">
       <div id="stakes">
         <button type="button" data-multiplier="1">×1<span class="coins"></span></button>
@@ -131,6 +134,10 @@
 
   <dialog id="rules" aria-labelledby="rules-title">
     <h2 id="rules-title" tabindex="-1" autofocus>Rules</h2>
+    <div id="switches">
+      <button id="music-switch" type="button" role="switch">Music</button>
+      <button id="effects-switch" type="button" role="switch">Sounds</button>
+    </div>
     <p>Clear every card from the board to win.</p>
     <ul>
       <li>Tap a face-up card one higher or one lower than the current card. Suits do not matter.</li>
@@ -140,12 +147,18 @@
       <li>Clear cards without drawing to fill the streak meter. It earns coins, extra cards and wild cards.</li>
       <li>A wild card matches any card, and does not end your streak. If you have none, you can buy one.</li>
       <li>Some face-down cards are bonus cards, which add to your draw pile.</li>
+      <li>Cards with an arrow go up or down one rank with every move: a play, a draw or a wild card.</li>
+      <li>Padlocked cards open once you uncover every key.</li>
+      <li>The thicket clears once you uncover every firefly jar.</li>
       <li>Cards left in the draw pile when you win pay extra coins.</li>
       <li>Entering a level costs coins. Winning it earns a star to restore the woodland with.</li>
       <li>The first undo in a level is free.</li>
     </ul>
     <p>Every deal can be won without buying anything.</p>
-    <form method="dialog"><button>Close</button></form>
+    <h3>Credits</h3>
+    <p>Music: “Enchanted Valley” and “Fireflies and Stardust” by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>, with the volume changed.</p>
+    <p>Art from Glitch by Tiny Speck, cards by Adrian Kennard, sounds by Kenney.</p>
+    <form method="dialog"><button class="close">Close</button></form>
   </dialog>
 </body>
 </html>

@@ -2,11 +2,12 @@
 import { cardName, makeDeck } from './deck.js';
 import { payout, restockCost, streakCoins, undoCost, wildCost } from './economy.js';
 import {
-  bonusSize, canPlay, canPlayWild, canRestock, canUndo, draw, hasMatch, isLost, isOpen, isWon, nextReward,
+  bonusSize, canPlay, canPlayWild, canRestock, canUndo, draw, hasMatch, isItem, isLost, isOpen, isWon, nextReward,
   play, playWild, restock, undo, WILD,
 } from './game.js';
 import { sizeOf } from './levels.js';
-import { $, flip, flyFrom, send, shake, showCost } from './page.js';
+import { $, fadeOut, flip, flyFrom, send, shake, showCost } from './page.js';
+import { playEffect } from './sound.js';
 
 /** What each streak reward looks like, how it is described, and where it goes. */
 const REWARDS = {
@@ -31,8 +32,9 @@ function paint(element, face) {
   const bonus = bonusSize(face);
   element.classList.toggle('wild', face === WILD);
   element.classList.toggle('bonus', bonus > 0);
+  for (const item of ['key', 'jar']) element.classList.toggle(item, face === item);
   element.dataset.bonus = bonus ? `+${bonus}` : '';
-  element.style.backgroundImage = face && face !== WILD && !bonus ? `url("assets/cards/${face}.svg")` : '';
+  element.style.backgroundImage = face && face !== WILD && !isItem(face) ? `url("assets/cards/${face}.svg")` : '';
 }
 
 const currentName = () => (game.current === WILD ? 'wild card' : cardName(game.current));
@@ -50,12 +52,19 @@ function sendReward(reward) {
   send(element, $('reward').getBoundingClientRect(), $(REWARDS[reward].target));
 }
 
-function sendBonus(face, from) {
+/** Where a collected item goes. */
+function targetOf(item) {
+  if (bonusSize(item)) return $('stock');
+  const waiting = item === 'key' ? cards.find((_, i) => game.level.cards[i].locked && game.board[i] !== null) : $('thicket');
+  return waiting ?? $('board');
+}
+
+function sendItem(face, from) {
   const element = document.createElement('span');
   element.className = 'card';
   element.style.setProperty('--card', `${from.width}px`);
   paint(element, face);
-  send(element, from, $('stock'));
+  send(element, from, targetOf(face));
 }
 
 function statusText() {
@@ -64,18 +73,58 @@ function statusText() {
   return game.wilds > 0 ? 'Play your wild card.' : 'Out of cards.';
 }
 
+const countLeft = (item) => game.board.filter((card) => card === item).length;
+
+function describe(index, open, locked) {
+  const card = game.board[index];
+  const { runner } = game.level.cards[index];
+  if (isItem(card) && !bonusSize(card)) return card === 'key' ? 'covered key' : 'covered firefly jar';
+  if (locked) return 'locked card';
+  const direction = runner ? `, goes ${runner > 0 ? 'up' : 'down'}` : '';
+  return (open ? cardName(card) : 'face-down card') + direction;
+}
+
 function renderBoard() {
   cards.forEach((button, index) => {
     const card = game.board[index];
     const open = isOpen(game, index);
-    const wasOpen = !button.disabled;
+    const locked = Boolean(game.level.cards[index].locked) && countLeft('key') > 0;
+    const before = button.dataset.shown;
+    const shown = open || card === 'key' || card === 'jar' ? card : 'back';
     button.hidden = card === null;
     button.disabled = !open;
     if (card === null) return;
-    paint(button, open ? card : 'back');
-    button.setAttribute('aria-label', open ? cardName(card) : 'face-down card');
-    if (open && !wasOpen) flip(button);
+    paint(button, shown);
+    button.dataset.shown = shown;
+    button.classList.toggle('locked', locked);
+    button.setAttribute('aria-label', describe(index, open, locked));
+    if (open && shown !== before) flip(button);
   });
+}
+
+/** Shows the thicket over its cards until every jar is collected. */
+function renderThicket() {
+  const jars = countLeft('jar');
+  let thicket = $('thicket');
+  if (jars === 0) {
+    if (thicket) fadeOut(thicket);
+    return;
+  }
+  if (!thicket) {
+    const covered = game.level.cards.filter((card) => card.thicket);
+    const [x, y] = ['x', 'y'].map((axis) => Math.min(...covered.map((card) => card[axis])));
+    const { width, height } = sizeOf(covered);
+    thicket = document.createElement('div');
+    thicket.id = 'thicket';
+    thicket.setAttribute('role', 'img');
+    for (const [name, value] of Object.entries({ x, y, width: width - x, height: height - y })) thicket.style.setProperty(`--${name}`, value);
+    const count = document.createElement('span');
+    count.className = 'badge';
+    thicket.append(count);
+    $('board').append(thicket);
+  }
+  thicket.firstElementChild.textContent = jars;
+  thicket.setAttribute('aria-label', `Thicket over some cards. Firefly jars to collect: ${jars}`);
 }
 
 function renderStreak() {
@@ -117,6 +166,7 @@ function renderHand() {
 
 function render() {
   renderBoard();
+  renderThicket();
   renderStreak();
   renderHand();
   $('coins').textContent = game.coins;
@@ -149,19 +199,36 @@ function showResult() {
   showCost($('restock-cost'), restockCost(game.restocks));
   showCost($('buy-wild-cost'), wildCost(game.wildsBought));
   showCost($('take-back-cost'), undoCost(game.undos));
+  if (won || lost) playEffect(won ? 'win' : 'lose');
   $('result').showModal();
 }
 
+/** Plays the sound of a collected item. The last key or jar has its own. */
+function playItemEffect(item) {
+  const last = !bonusSize(item) && countLeft(item) === 0;
+  if (last) playEffect(item === 'key' ? 'unlock' : 'thicket');
+  else playEffect('collect');
+}
+
 /** Makes a move whose card comes from the place `from`, and shows what it earned. */
-async function move(change, from) {
+async function move(change, from, effect) {
   const before = { ...game };
   if (!change()) return;
   onChange();
-  const bonuses = before.board.flatMap((card, i) =>
-    (bonusSize(card) > 0 && game.board[i] === null ? [[card, cards[i].getBoundingClientRect()]] : []));
+  // A streak raises the pitch.
+  playEffect(effect, 1 + before.streak * 0.06);
+  const items = before.board.flatMap((card, i) =>
+    (isItem(card) && game.board[i] === null ? [[card, cards[i].getBoundingClientRect()]] : []));
   render();
-  for (const [face, place] of bonuses) sendBonus(face, place);
-  if (game.rewards > before.rewards) sendReward(nextReward(before));
+  for (const [face, place] of items) {
+    sendItem(face, place);
+    playItemEffect(face);
+  }
+  if (game.rewards > before.rewards) {
+    const reward = nextReward(before);
+    sendReward(reward);
+    playEffect(reward === 'coins' ? 'coins' : 'reward');
+  }
 
   // The result waits for the card to land, unless something else happened meanwhile.
   const moved = game;
@@ -174,17 +241,18 @@ function tapCard(index) {
   const button = cards[index];
   if (!canPlay(game, index)) {
     shake(button);
+    playEffect('wrong');
     $('status').textContent = `The ${cardName(game.board[index])} does not match.`;
     return;
   }
   const focused = document.activeElement === button;
-  move(() => play(game, index), button.getBoundingClientRect());
+  move(() => play(game, index), button.getBoundingClientRect(), 'play');
   if (focused) (cards.find((_, i) => canPlay(game, i)) ?? $('stock')).focus();
 }
 
 function tapStock() {
   if (game.stock.length === 0) showResult();
-  else move(() => draw(game), $('stock').getBoundingClientRect());
+  else move(() => draw(game), $('stock').getBoundingClientRect(), 'draw');
 }
 
 /** Shows a game, and calls `changed` after every move. */
@@ -192,11 +260,12 @@ export function openTable(shown, changed) {
   game = shown;
   onChange = changed;
   const { width, height } = sizeOf(game.level.cards);
-  cards = game.level.cards.map(({ x, y }, i) => {
+  cards = game.level.cards.map(({ x, y, runner }, i) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'card';
     button.dataset.index = i;
+    if (runner) button.dataset.runner = runner > 0 ? '▲' : '▼';
     button.disabled = true;
     button.style.setProperty('--x', x);
     button.style.setProperty('--y', y);
@@ -225,10 +294,14 @@ function closeAnd(change) {
   render();
 }
 
-const tapWild = () => move(() => playWild(game), $('wild').getBoundingClientRect());
+const tapWild = () => move(() => playWild(game), $('wild').getBoundingClientRect(), 'wild');
 
-$('undo').addEventListener('click', () => closeAnd(undo));
-$('take-back').addEventListener('click', () => closeAnd(undo));
+for (const id of ['undo', 'take-back']) {
+  $(id).addEventListener('click', () => {
+    playEffect('undo');
+    closeAnd(undo);
+  });
+}
 $('restock').addEventListener('click', () => closeAnd(restock));
 $('keep-playing').addEventListener('click', () => closeAnd());
 $('buy-wild').addEventListener('click', () => {

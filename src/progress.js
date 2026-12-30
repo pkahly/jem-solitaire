@@ -4,10 +4,11 @@
  * under way, or null.
  */
 import { entryCost, SCENE_COINS, START_COINS } from './economy.js';
-import { bonusSize, isWon } from './game.js';
+import { isItem, isWon, itemOf } from './game.js';
 import { coveredBy, LEVELS } from './levels.js';
 import { SCENES } from './scenes.js';
 import { dealWinnable } from './solver.js';
+import { browserStore } from './store.js';
 
 const KEY = 'jem-solitaire';
 const VERSION = 1;
@@ -66,15 +67,6 @@ export function nextScene(progress) {
   return true;
 }
 
-/** Returns undefined where the browser blocks storage. */
-function browserStore() {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
 /** Saves what is possible: a full or blocked store only loses progress when the page closes. */
 export function save({ game, ...progress }, store = browserStore()) {
   const { level, covers, ...saved } = game ?? {};
@@ -86,7 +78,7 @@ export function save({ game, ...progress }, store = browserStore()) {
 /** Restores a saved game, or returns null if its cards do not fit the layout. */
 function restore(saved, level) {
   const fits = saved?.board?.length === level.cards.length
-    && saved.board.every((card, i) => card === null || bonusSize(card) === (level.cards[i].bonus ?? 0));
+    && saved.board.every((card, i) => card === null || (isItem(card) ? card : undefined) === itemOf(level.cards[i]));
   return fits ? { ...saved, level, covers: coveredBy(level.cards) } : null;
 }
 
@@ -96,12 +88,17 @@ const isCount = (value) => Number.isInteger(value) && value >= 0;
 const isAlbum = (scene, done) => Boolean(SCENES[scene]) && new Set(done).size === done.length
   && done.every((task) => SCENES[scene].tasks[task]);
 
-/** Loads the saved progress, or starts anew if there is none that can be used. */
+/**
+ * Loads the saved progress, or starts anew if there is none that can be used.
+ * A game that does not fit its layout is dropped, and what entering it cost is returned.
+ */
 export function load(store = browserStore()) {
   try {
     const { version, level, stars, coins, scene = 0, done = [], game } = JSON.parse(store.getItem(KEY));
     if (version !== VERSION || ![level, stars, coins].every(isCount) || !isAlbum(scene, done)) return newProgress();
-    return { level, stars, coins, scene, done, game: restore(game, layoutOf(level)) };
+    const restored = restore(game, layoutOf(level));
+    const refund = !restored && game?.multiplier ? entryCost(level, game.multiplier) : 0;
+    return { level, stars, coins: coins + refund, scene, done, game: restored };
   } catch {
     return newProgress();
   }

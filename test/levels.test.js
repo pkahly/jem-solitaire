@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { itemOf } from '../src/game.js';
 import { coveredBy, LEVELS, sizeOf } from '../src/levels.js';
 
 test('a card is covered by the later cards that overlap it', () => {
@@ -11,19 +12,33 @@ test('cards that only touch do not cover each other', () => {
   assert.deepEqual(coveredBy([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1.4 }]), [[], [], []]);
 });
 
+test('locked cards wait for every key, and cards in the thicket for every jar', () => {
+  const cards = [{ x: 0, y: 0, key: true }, { x: 0, y: 0.5 }, { x: 2, y: 0, jar: true }, { x: 2, y: 0.5 },
+    { x: 4, y: 0, locked: true }, { x: 6, y: 0, thicket: true }];
+  assert.deepEqual(coveredBy(cards), [[1], [], [3], [], [0], [2]]);
+});
+
 test('a layout is as large as its cards reach', () => {
   assert.deepEqual(sizeOf([{ x: 0, y: 0 }, { x: 2.5, y: 0.6 }]), { width: 3.5, height: 2 });
 });
 
-test('there are ten layouts with different names', () => {
-  assert.equal(LEVELS.length, 10);
-  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 10);
+test('runners, locks and the thicket come one at a time, then together', () => {
+  const uses = (mark) => LEVELS.flatMap(({ cards }, i) => (cards.some((card) => card[mark]) ? [i] : []));
+  const firsts = ['runner', 'locked', 'thicket'].map((mark) => uses(mark)[0]);
+  assert.ok(firsts[0] > 0 && firsts[0] < firsts[1] && firsts[1] < firsts[2]);
+  for (const mark of ['runner', 'locked', 'thicket']) assert.ok(uses(mark).length >= 2, mark);
+  assert.ok(uses('runner').some((i) => uses('locked').includes(i) && uses('thicket').includes(i)));
+});
+
+test('there are 16 layouts with different names', () => {
+  assert.equal(LEVELS.length, 16);
+  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 16);
 });
 
 for (const { name, cards, stock, streak } of LEVELS) {
   test(`${name} fits one deck and a phone's width`, () => {
     // The current card also comes from the deck. The solver stores the board in 30 bits.
-    assert.ok(cards.filter(({ bonus }) => !bonus).length + stock + 1 <= 52);
+    assert.ok(cards.filter((card) => !itemOf(card)).length + stock + 1 <= 52);
     assert.ok(cards.length <= 30);
     assert.ok(sizeOf(cards).width <= 6.5);
     assert.ok(sizeOf(cards).height <= 4.7);
@@ -36,12 +51,22 @@ for (const { name, cards, stock, streak } of LEVELS) {
     assert.ok(open.length >= 3 && open.length < cards.length);
   });
 
-  test(`${name} hides bonus cards under others and has a streak to fill`, () => {
+  test(`${name} hides its items under others and has a streak to fill`, () => {
     const covers = coveredBy(cards);
-    const bonuses = cards.flatMap(({ bonus }, i) => (bonus ? [i] : []));
+    const bonuses = cards.flatMap((card, i) => (itemOf(card) ? [i] : []));
     assert.ok(bonuses.length > 0);
     for (const i of bonuses) assert.ok(covers[i].length > 0);
     assert.ok(streak.length >= 3 && streak.rewards.length > 0);
     for (const reward of streak.rewards) assert.ok(['coins', 'card', 'wild'].includes(reward));
+  });
+
+  test(`${name} can be cleared card by card`, () => {
+    const covers = coveredBy(cards);
+    const left = new Set(cards.keys());
+    let open;
+    while ((open = [...left].filter((i) => covers[i].every((j) => !left.has(j)))).length > 0) open.forEach((i) => left.delete(i));
+    assert.equal(left.size, 0);
+    assert.equal(cards.some(({ locked }) => locked), cards.some(({ key }) => key));
+    assert.equal(cards.some(({ thicket }) => thicket), cards.some(({ jar }) => jar));
   });
 }

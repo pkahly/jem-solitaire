@@ -1,8 +1,8 @@
 /**
  * Rules and state of one level.
  *
- * `board` has a card, or null once it is gone, for each position of the level. A bonus card is `+` and the
- * number of cards it adds. New cards for the draw pile come from the front of `spare`.
+ * `board` has a card, or null once it is gone, for each position of the level. Items are collected once
+ * nothing covers them: `key`, `jar`, or for a bonus card `+` and the number of cards it adds. New cards for the draw pile come from the front of `spare`.
  */
 import { makeDeck, RANKS, shuffle } from './deck.js';
 import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from './economy.js';
@@ -13,6 +13,14 @@ export const RESTOCK_SIZE = 5;
 
 const isBonus = (card) => card?.[0] === '+';
 export const bonusSize = (card) => (isBonus(card) ? Number(card.slice(1)) : 0);
+export const isItem = (card) => isBonus(card) || card === 'key' || card === 'jar';
+
+/** The item at a position of a level, or undefined for a card from the deck. */
+export function itemOf({ bonus, key, jar }) {
+  if (bonus) return `+${bonus}`;
+  if (key) return 'key';
+  return jar ? 'jar' : undefined;
+}
 
 /** One deck for the deal, and two more for spare cards. */
 const shuffledDecks = (rng) => [1, 2, 3].flatMap(() => shuffle(makeDeck(), rng));
@@ -26,7 +34,7 @@ export function createGame({
     level,
     covers: coveredBy(level.cards),
     multiplier,
-    board: level.cards.map(({ bonus }) => (bonus ? `+${bonus}` : rest.shift())),
+    board: level.cards.map((card) => itemOf(card) ?? rest.shift()),
     current: rest.shift(),
     stock: rest.splice(0, level.stock),
     spare: rest,
@@ -80,12 +88,20 @@ function addToStock(game, count) {
   game.spare = game.spare.slice(count);
 }
 
-function collectBonuses(game) {
+function collectItems(game) {
   let index;
-  while ((index = game.board.findIndex((card, i) => isBonus(card) && isOpen(game, i))) !== -1) {
+  while ((index = game.board.findIndex((card, i) => isItem(card) && isOpen(game, i))) !== -1) {
     addToStock(game, bonusSize(game.board[index]));
     game.board = game.board.with(index, null);
   }
+}
+
+/** Moves the ranks of the runners on. */
+function shiftRunners(game) {
+  game.board = game.board.map((card, i) => {
+    const { runner } = game.level.cards[i];
+    return card && runner ? RANKS.at((rankOf(card) + runner) % RANKS.length) + card[1] : card;
+  });
 }
 
 function extendStreak(game) {
@@ -105,7 +121,8 @@ export function play(game, index) {
   save(game);
   game.current = game.board[index];
   game.board = game.board.with(index, null);
-  collectBonuses(game);
+  collectItems(game);
+  shiftRunners(game);
   extendStreak(game);
   if (isWon(game)) game.coins += payout(game.stock.length, game.multiplier).total;
   return true;
@@ -116,6 +133,7 @@ export function draw(game) {
   if (game.stock.length === 0 || isWon(game)) return false;
   save(game);
   [game.current, ...game.stock] = game.stock;
+  shiftRunners(game);
   game.streak = 0;
   return true;
 }
@@ -134,6 +152,7 @@ export function playWild(game) {
     game.wildsBought++;
   }
   game.current = WILD;
+  shiftRunners(game);
   return true;
 }
 
