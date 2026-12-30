@@ -102,14 +102,36 @@ Details that matter:
 
 Nothing is generated; everything is found online with a license that allows use here, and recorded in a `SOURCE.md`.
 
-| Need | Source |
-|---|---|
-| Card faces | CC0 set by Adrian Kennard, already in `cards` |
-| Scenes | To find: illustrations in one consistent style. The largest art risk. |
-| Icons, buttons, coins, stars | To find: CC0 packs such as Kenney's |
-| Sounds and music | To find: CC0 packs |
+### Recommended: Glitch
 
-Scenes need parts that appear one by one. Either find layered art, or take a flat illustration and restore its color region by region. The second needs much less art.
+[Glitch](https://en.wikipedia.org/wiki/Glitch_(video_game)) was a whimsical online game by Tiny Speck, which released its art under CC0. The license is stated in its [items](https://github.com/tinyspeck/glitch-items), [locations](https://github.com/tinyspeck/glitch-locations) and [avatars](https://github.com/tinyspeck/glitch-avatars) repositories. It excludes the Glitch logo and trademark. The originals are Flash files; these conversions are listed as CC0 too:
+
+| Need | Pack |
+|---|---|
+| Characters | [Inhabitants and cubimals](https://opengameart.org/content/glitch-inhabitants-and-cubimals-svg) (SVG): animals, creatures, robots, a street vendor |
+| Items | [Food and drink](https://opengameart.org/content/glitch-food-drink-items-svg), [furniture](https://opengameart.org/content/glitch-furniture-svg), [misc](https://opengameart.org/content/glitch-misc-assets-svg), [achievement badges](https://opengameart.org/content/glitch-achievements-svg) (SVG), [100 icons](https://opengameart.org/content/100-glitch-icons) |
+| Scenery pieces | [Forest and meadow](https://opengameart.org/content/glitch-groddle-forestmeadow-terrain-svg), [alpine](https://opengameart.org/content/glitch-alpine-landscape-svg), [cave](https://opengameart.org/content/glitch-ilmenskie-undergroundcave-terrain-svg), [desert](https://opengameart.org/content/glitch-ix-desert-terrain-svg) (SVG) |
+| Finished backgrounds | [Layered samples](https://opengameart.org/content/hd-multi-layer-parallex-background-samples-of-glitch-game-assets) (43 MB), [all environments](https://opengameart.org/content/glitch-background-assets) (PNG, 107 MB) |
+| Music and sounds | [Music](https://archive.org/details/glitch-mmo-tiny-speck-music), [sounds](https://archive.org/details/glitch-mmo-sfx-tiny-speck) (MP3) |
+
+Limits:
+
+- Ready-made characters are creatures. People exist only as avatar parts (faces, hair, clothes) to assemble, and some parts converted badly.
+- The music and sounds are listed as CC0 by their uploader, citing Glitch's own licensing page. Check that page before using them.
+- Only the files a scene uses go in this repository, resized for the web.
+
+### Alternatives
+
+- CraftPix [fairy-tale](https://opengameart.org/content/fairy-tale-2d-backgrounds) and [cartoon](https://opengameart.org/content/fantasy-cartoon-game-backgrounds) backgrounds: brighter and closest to the target's look, four each. OGA-BY 3.0, so credit is required. No matching characters or items found.
+- Kenney's packs: CC0, simple and flat. Useful for buttons and panels.
+
+### Cards
+
+CC0 faces by Adrian Kennard, already in `cards`.
+
+### Scenes
+
+Each star task restores part of a scene. A flat illustration regains its color region by region. Glitch scenery is made of separate pieces, so there a task can also add an object or character, as the target does.
 
 ## 5. Milestones
 
@@ -122,12 +144,16 @@ Each is written test first and ends playable.
 5. **Variety.** Runner cards, locks, the token obstacle, more layouts, sound and music.
 6. **Extras.** Daily gift, stickers, a second album, installing to the home screen.
 
-## 6. Decisions needed
+## 6. Decisions
 
-1. **Hosting.** GitHub Pages needs a public repository on the free plan, or a paid plan to publish from a private one. A published site is public either way.
-2. **Theme.** Gems and a jeweler's workshop would fit the name. Fairy tales in the public domain would be closest to the target.
-3. **Scene art.** Restoring color in flat illustrations (recommended), or layered art.
-4. **Playwright** as a development-only dependency, as in `cards`.
+- **Hosting:** GitHub Pages, making this repository public when we deploy.
+- **Scene art:** restore color region by region.
+- **Playwright:** approved as a development-only dependency.
+
+Open:
+
+1. **Art and theme.** Glitch is recommended. Its art suits a story about restoring a faded woodland and its creatures.
+2. **Adding objects** to scenes as well as color, if we use Glitch.
 
 ## Sources
 
