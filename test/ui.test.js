@@ -6,7 +6,7 @@ import { canPlay, draw, hasMatch, isOpen, isStuck, isWon, play, playWild } from 
 import { LEVELS } from '../src/levels.js';
 import { ALBUMS, SCENES } from '../src/scenes.js';
 import { dealWinnable, solve } from '../src/solver.js';
-import { cardAt, move, open, openHome, seedLostByDrawing } from './browser.js';
+import { cardAt, move, open, openHome, SCREENS, seedLostByDrawing } from './browser.js';
 
 const text = (page, selector) => page.innerText(selector);
 const coins = async (page) => Number(await text(page, '#coins'));
@@ -385,6 +385,53 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await page.locator('#scene .faded').count(), 2);
     assert.ok(await page.isVisible('#play'));
   });
+
+  for (const screen of ['phone', 'phone on its side']) {
+    test(`swiping shows all of a scene from the album on a ${screen}`, async (t) => {
+      const [width, height] = SCREENS[screen];
+      const { page, errors } = await openHome(t, { level: 10, scene: 1, viewport: SCREENS[screen], hasTouch: true, isMobile: true });
+      const stage = () => page.locator('#scene .stage').evaluate((e) => {
+        const { x, y, right, bottom } = e.getBoundingClientRect();
+        return [x, y, right, bottom].map(Math.round);
+      });
+      const client = await page.context().newCDPSession(page);
+      const touch = (type, ...touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints });
+      /** Swipes from the middle nearly to the edge, several times. */
+      const swipe = async (right, down) => {
+        const [x, y] = [width / 2, height / 2];
+        for (let i = 0; i < 6; i++) {
+          await touch('touchStart', { x, y });
+          for (let step = 1; step <= 5; step++) await touch('touchMove', { x: x + right * x * step * 0.18, y: y + down * y * step * 0.18 });
+          await touch('touchEnd');
+        }
+      };
+      /** Waits until the sides given are within a pixel of where they should be. */
+      const isAt = async (wanted, message) => {
+        let sides;
+        for (let i = 0; i < 40; i++) {
+          sides = await stage();
+          if (wanted.every((side, j) => side === null || Math.abs(sides[j] - side) <= 1)) return;
+          await page.waitForTimeout(50);
+        }
+        assert.fail(`${message}: ${sides} instead of ${wanted}`);
+      };
+      const before = await stage();
+      await swipe(1, 0);
+      await isAt(before, 'the home screen stays');
+      await page.click('#album-button');
+      await page.click('#album-list button >> nth=0');
+      await isAt(before, 'it starts with the same part');
+      await swipe(1, 0);
+      await swipe(0, 1);
+      await isAt([0, 0, null, null], 'the top left corner');
+      await swipe(-1, 0);
+      await swipe(0, -1);
+      await isAt([null, null, width, height], 'the bottom right corner');
+      await page.click('#view-back');
+      await isAt(before, 'back home');
+      assert.deepEqual(errors, []);
+    });
+  }
 
   test('can be played with the keyboard', async (t) => {
     const { page, game } = await open(t);

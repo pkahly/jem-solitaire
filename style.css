@@ -24,6 +24,9 @@ body {
   width: var(--width);
   aspect-ratio: 1.6;
 }
+/* A scene shown by itself can be panned to the parts that do not fit. */
+#scene.pannable { z-index: 0; overflow: auto; overscroll-behavior: none; scrollbar-width: none; }
+.pannable > .stage { top: 0; left: 0; }
 .layer { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter 1.2s; }
 .layer.faded { filter: grayscale(1) contrast(.6) brightness(1.15); }
 .object { position: absolute; }

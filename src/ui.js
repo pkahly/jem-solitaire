@@ -8,7 +8,7 @@ import {
 import { initRewards, renderRewards } from './rewards.js';
 import { ALBUMS, SCENES } from './scenes.js';
 import { initSound, isWanted, playEffect, setMusicScreen, toggle } from './sound.js';
-import { showScene, showTask } from './stage.js';
+import { setPannable, showScene, showTask } from './stage.js';
 import { closeTable, openTable } from './table.js';
 import { applyUpdate, checkForUpdate, wasUpdated } from './update.js';
 
@@ -181,6 +181,7 @@ function viewScene(scene, done) {
     drawScene();
     lookForUpdate();
   }
+  setPannable($('scene'), Boolean(scene));
 }
 
 for (const button of stakes) {

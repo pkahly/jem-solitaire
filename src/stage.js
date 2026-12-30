@@ -33,6 +33,13 @@ export function showScene(view, scene, done) {
   stage.append(...done.flatMap((i) => scene.tasks[i].objects ?? []).map(makeObject));
 }
 
+/** Lets the player pan around the scene in `view`, or not. Either way it shows the bottom and the middle at first. */
+export function setPannable(view, pannable) {
+  view.classList.toggle('pannable', pannable);
+  if (pannable) view.scrollTo((view.scrollWidth - view.clientWidth) / 2, view.scrollHeight);
+  else view.scrollTo(0, 0);
+}
+
 /** Shows a task being done, and waits until it is. */
 export async function showTask(view, { layers = [], objects = [] }) {
   const stage = view.firstElementChild;
