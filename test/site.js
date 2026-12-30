@@ -2,7 +2,10 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 
 const BASE = '/jem-solitaire/';
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp' };
+const TYPES = {
+  html: 'text/html', js: 'text/javascript', css: 'text/css', webmanifest: 'application/manifest+json',
+  svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg',
+};
 
 export const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 

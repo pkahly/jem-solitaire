@@ -142,7 +142,7 @@ Each is written test first and ends playable.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
 5. **Variety.** Runner cards, locks, the token obstacle, more layouts, sound and music.
-6. **Extras.** Daily gift, stickers, a second album, installing to the home screen.
+6. **Extras.** Daily gift, stickers, a second album. Installing to the home screen is done.
 
 ## 6. Decisions
 

@@ -4,7 +4,7 @@ A TriPeaks-style solitaire adventure for desktop and phone browsers. No build st
 
 The design and milestones are in [docs/PLAN.md](docs/PLAN.md). The first album of scenes is playable.
 
-Play at <https://pkahly.github.io/jem-solitaire/>.
+Play at <https://pkahly.github.io/jem-solitaire/>. Phones and desktop browsers can install it as an app from their menu.
 
 ```sh
 npm start   # serve on http://localhost:8000
