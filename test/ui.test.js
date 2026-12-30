@@ -1,11 +1,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardName, seededRng } from '../src/deck.js';
-import { payout, restockCost, START_COINS, undoCost, wildCost } from '../src/economy.js';
-import { canPlay, draw, hasMatch, isLost, isOpen, isWon, play, playWild } from '../src/game.js';
+import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, undoCost, wildCost } from '../src/economy.js';
+import { canPlay, draw, hasMatch, isLost, isOpen, isWon, play, playWild, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import { dealWinnable, solve } from '../src/solver.js';
-import { open } from './browser.js';
+import { open, openHome } from './browser.js';
 
 const cardAt = (index) => `#board [data-index="${index}"]`;
 const text = (page, selector) => page.innerText(selector);
@@ -93,20 +93,19 @@ describe('the page', { concurrency: 4 }, () => {
       const { page, errors, game } = await open(t, { level: i + 1, hasTouch: true, isMobile: true });
       for (const index of solve(game)) await move(page, game, index);
       await page.locator('#result[open]').waitFor();
-      assert.match(await page.innerText('#result-title'), /cleared/i);
+      assert.match(await text(page, '#result-title'), /cleared/i);
       assert.ok(isWon(game));
       assert.equal(await coins(page), game.coins);
-      assert.match(await text(page, '#result-text'), new RegExp(`${payout(game.stock.length).total}$`));
-      await page.click('#next');
-      assert.equal(await coins(page), game.coins, 'coins carry over');
-      const next = LEVELS[(i + 1) % LEVELS.length];
-      assert.equal(await page.locator('#board .card:visible').count(), next.cards.length);
-      assert.equal(await page.isVisible('#result'), false);
+      assert.match(await text(page, '#result-text'), new RegExp(`${payout(game.stock.length, 1).total}$`));
+      await page.click('#finish');
+      assert.equal(await text(page, '#home-coins'), String(game.coins));
+      assert.equal(await text(page, '#stars'), String(i + 1));
+      assert.match(await text(page, '#play'), new RegExp(`Level ${i + 2}$`));
       assert.deepEqual(errors, []);
     });
   }
 
-  test('losing offers to undo or to try again', async (t) => {
+  test('losing offers to undo or to give up', async (t) => {
     const { page } = await open(t, { seed: seedLostByDrawing() });
     for (let i = 0; i < LEVELS[0].stock; i++) await page.click('#stock');
     await page.locator('#result[open]').waitFor();
@@ -117,8 +116,10 @@ describe('the page', { concurrency: 4 }, () => {
     await page.click('#stock');
     await page.locator('#result[open]').waitFor();
     assert.match(await text(page, '#take-back'), new RegExp(`${undoCost(1)}$`));
-    await page.click('#retry');
-    assert.equal(await page.innerText('#stock-count'), String(LEVELS[0].stock));
+    await page.click('#give-up');
+    assert.match(await text(page, '#play'), /^Play\s+Level 1$/);
+    assert.equal(await text(page, '#home-coins'), String(START_COINS));
+    assert.equal(await text(page, '#stars'), '0');
   });
 
   test('five more cards can be bought after running out', async (t) => {
@@ -167,13 +168,94 @@ describe('the page', { concurrency: 4 }, () => {
     assert.ok(game.rewards > 0);
   });
 
-  test('a level can be chosen, and dealt again', async (t) => {
+  test('the level card shows what each multiplier costs, and only offers what can be paid', async (t) => {
+    const { page } = await openHome(t, { level: 2, coins: entryCost(1, 2) });
+    await page.click('#play');
+    assert.match(await text(page, '#entry-title'), /Level 2/);
+    for (const multiplier of [1, 2, 4]) {
+      const button = page.locator(`[data-multiplier="${multiplier}"]`);
+      assert.match(await button.innerText(), new RegExp(`${entryCost(1, multiplier)}$`));
+      assert.equal(await button.isEnabled(), multiplier < 4);
+    }
+    assert.equal(await page.isVisible('[data-multiplier="0"]'), false);
+    await page.click('#entry-cancel');
+    assert.ok(await page.isVisible('#play'));
+  });
+
+  test('a multiplier raises the rewards', async (t) => {
+    const { page, game } = await open(t, { multiplier: 4 });
+    assert.match(await text(page, '#stake'), /×4/);
+    for (const index of solve(game)) await move(page, game, index);
+    await page.locator('#result[open]').waitFor();
+    assert.equal(await coins(page), game.coins);
+    assert.match(await text(page, '#result-text'), new RegExp(`${payout(game.stock.length, 4).total}$`));
+  });
+
+  test('a player who cannot pay can practice to earn coins', async (t) => {
+    const { page } = await openHome(t, { coins: 5 });
+    await page.click('#play');
+    await page.click('[data-multiplier="0"]');
+    const game = dealWinnable(LEVELS[0], seededRng(1), { coins: 5, multiplier: 0 });
+    assert.match(await text(page, '#stake'), /practice/i);
+    for (const index of solve(game)) await move(page, game, index);
+    await page.click('#finish');
+    assert.equal(await text(page, '#home-coins'), String(5 + PRACTICE_COINS));
+    assert.equal(await text(page, '#stars'), '0');
+    assert.match(await text(page, '#play'), /Level 1$/);
+  });
+
+  test('a level under way survives a reload', async (t) => {
+    const { page, game } = await open(t);
+    for (const index of solve(game).slice(0, 5)) await move(page, game, index);
+    await page.reload();
+    assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
+    assert.equal(await text(page, '#stock-count'), String(game.stock.length));
+    assert.equal(await page.locator('#board .card:visible').count(), game.board.filter(Boolean).length);
+    assert.equal(await coins(page), START_COINS);
+    await page.click('#undo');
+    undo(game);
+    assert.equal(await currentLabel(page), `Current card: ${cardName(game.current)}`);
+  });
+
+  test('a level can be left and continued without paying again', async (t) => {
     const { page } = await open(t);
-    await page.selectOption('#level', '3');
-    assert.equal(await page.locator('#board .card:visible').count(), LEVELS[2].cards.length);
     await page.click('#stock');
-    await page.click('#new-deal');
-    assert.equal(await page.innerText('#stock-count'), String(LEVELS[2].stock));
+    const card = await currentLabel(page);
+    await page.click('#leave');
+    assert.equal(await text(page, '#home-coins'), String(START_COINS));
+    assert.match(await text(page, '#play'), /^Continue\s+Level 1$/);
+    await page.click('#play');
+    assert.equal(await currentLabel(page), card);
+    assert.equal(await coins(page), START_COINS);
+  });
+
+  test('a reload cannot undo a loss or repeat a win', async (t) => {
+    const lost = await open(t, { seed: seedLostByDrawing() });
+    for (let i = 0; i < LEVELS[0].stock; i++) await lost.page.click('#stock');
+    await lost.page.reload();
+    await lost.page.locator('#result[open]').waitFor();
+    assert.match(await text(lost.page, '#result-title'), /out of cards/i);
+
+    const { page, game } = await open(t);
+    for (const index of solve(game)) await move(page, game, index);
+    await page.reload();
+    assert.equal(await text(page, '#stars'), '1');
+    assert.equal(await text(page, '#home-coins'), String(game.coins));
+  });
+
+  test('the game works when the browser stores nothing', async (t) => {
+    const { page, errors } = await openHome(t);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+    });
+    errors.length = 0;
+    await page.reload();
+    await page.click('#play');
+    await page.click('[data-multiplier="1"]');
+    await page.click('#stock');
+    assert.equal(await text(page, '#stock-count'), String(LEVELS[0].stock - 1));
+    // The test's own setup script is blocked too.
+    assert.ok(errors.length <= 1, errors.join());
   });
 
   test('can be played with the keyboard', async (t) => {
@@ -198,12 +280,5 @@ describe('the page', { concurrency: 4 }, () => {
     const { page } = await open(t, { reducedMotion: 'no-preference' });
     await page.evaluate(() => { for (let i = 0; i < 3; i++) document.getElementById('stock').click(); });
     assert.equal(await page.innerText('#stock-count'), String(LEVELS[0].stock - 3));
-  });
-
-  test('a mistyped level opens the first', async (t) => {
-    const { page } = await open(t);
-    await page.goto(page.url().replace('level=1', 'level=99'));
-    await page.locator('#board .card').first().waitFor();
-    assert.equal(await page.inputValue('#level'), '1');
   });
 });

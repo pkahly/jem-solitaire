@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDeck, seededRng } from '../src/deck.js';
-import { payout, restockCost, START_COINS, STREAK_COINS, undoCost, wildCost } from '../src/economy.js';
-import { canPlay, canUndo, createGame, draw, isLost, isOpen, isWon, matches, play, playWild, restock, undo } from '../src/game.js';
+import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
+import { canPlay, canUndo, createGame, draw, isLost, isOpen, isWon, matches, nextReward, play, playWild, restock, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 
 /** Two cards side by side, over a third. */
 const LEVEL = { stock: 2, streak: { length: 9, rewards: ['coins'] }, cards: [{ x: 0.5, y: 0 }, { x: 0, y: 0.7 }, { x: 1, y: 0.7 }] };
 
 /** A game with chosen cards: the board, the current card, then the draw pile in the order drawn. */
-const gameWith = (board, current, stock, { spare = [], coins, ...level } = {}) =>
-  createGame({ level: { ...LEVEL, ...level }, deck: [...board, current, ...stock, ...spare], coins });
+const gameWith = (board, current, stock, { spare = [], coins, multiplier, ...level } = {}) =>
+  createGame({ level: { ...LEVEL, ...level }, deck: [...board, current, ...stock, ...spare], coins, multiplier });
 const snapshot = ({ past, undos, ...state }) => structuredClone(state);
 
 test('cards match one rank apart in any suit, and aces match kings', () => {
@@ -139,7 +139,7 @@ test('a full streak earns the next reward and starts over', () => {
   assert.equal(game.coins, START_COINS);
   play(game, 1);
   assert.equal(game.streak, 0);
-  assert.equal(game.coins, START_COINS + STREAK_COINS);
+  assert.equal(game.coins, START_COINS + streakCoins(1));
   play(game, 2);
   play(game, 3);
   assert.deepEqual(game.stock, ['2H', '3H', 'KS']);
@@ -223,7 +223,7 @@ test('a bonus card adds its cards to the draw pile as soon as it is open', () =>
 test('winning pays for the level and the cards left', () => {
   const game = gameWith(['7H', '5D', '6D'], '4C', ['2H', '4H']);
   for (const index of [1, 2, 0]) play(game, index);
-  assert.equal(game.coins, START_COINS + payout(2).total);
+  assert.equal(game.coins, START_COINS + payout(2, 1).total);
 });
 
 test('undo takes back rewards and refunds purchases', () => {
@@ -240,4 +240,25 @@ test('undo takes back rewards and refunds purchases', () => {
 
 test('there are spare cards for every reward and several restocks', () => {
   for (const level of LEVELS) assert.ok(createGame({ level, rng: seededRng(1) }).spare.length >= 80);
+});
+
+test('the multiplier applies to coins from streaks and from winning', () => {
+  const game = rowWith({ multiplier: 4, streak: { length: 5, rewards: ['coins'] } });
+  for (let i = 0; i < 5; i++) play(game, i);
+  assert.equal(game.coins, START_COINS + streakCoins(4) + payout(2, 4).total);
+});
+
+test('streaks in practice earn no coins', () => {
+  const game = rowWith({ multiplier: 0, streak: { length: 1, rewards: ['coins', 'card'] } });
+  assert.equal(nextReward(game), 'card');
+  play(game, 0);
+  play(game, 1);
+  assert.equal(game.coins, START_COINS);
+  assert.equal(game.stock.length, 4);
+});
+
+test('a win cannot be taken back', () => {
+  const game = gameWith(['7H', '5D', '6D'], '4C', ['2H', '4H']);
+  for (const index of [1, 2, 0]) play(game, index);
+  assert.ok(!canUndo(game));
 });

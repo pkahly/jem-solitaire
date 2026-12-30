@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { payout, restockCost, undoCost, wildCost } from '../src/economy.js';
+import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
 
 test('the first undo is free', () => {
   assert.equal(undoCost(0), 0);
@@ -17,9 +17,27 @@ test('wild cards and restocks cost more each time', () => {
 });
 
 test('each card left in the draw pile adds to the payout', () => {
-  const { win, leftover, total } = payout(4);
+  const { win, leftover, total } = payout(4, 1);
   assert.ok(win > 0 && leftover > 0);
   assert.equal(total, win + leftover);
-  assert.equal(leftover, 4 * payout(1).leftover);
-  assert.equal(payout(0).leftover, 0);
+  assert.equal(leftover, 4 * payout(1, 1).leftover);
+  assert.equal(payout(0, 1).leftover, 0);
+});
+
+test('the multiplier scales the entry cost and the rewards', () => {
+  for (const multiplier of [2, 4]) {
+    assert.equal(entryCost(3, multiplier), multiplier * entryCost(3, 1));
+    assert.equal(streakCoins(multiplier), multiplier * streakCoins(1));
+    assert.equal(payout(3, multiplier).total, multiplier * payout(3, 1).total);
+  }
+});
+
+test('entry costs grow, but stay below what a win pays', () => {
+  assert.ok(entryCost(10, 1) > entryCost(0, 1));
+  for (const level of [0, 10, 100, 1000]) assert.ok(entryCost(level, 1) <= payout(0, 1).total);
+  assert.ok(START_COINS >= 4 * entryCost(0, 1), 'a new player can try every multiplier');
+});
+
+test('a win in practice pays a fixed amount', () => {
+  assert.deepEqual(payout(7, 0), { win: PRACTICE_COINS, leftover: 0, total: PRACTICE_COINS });
 });

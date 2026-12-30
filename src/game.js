@@ -5,7 +5,7 @@
  * number of cards it adds. New cards for the draw pile come from the front of `spare`.
  */
 import { makeDeck, RANKS, shuffle } from './deck.js';
-import { payout, restockCost, START_COINS, STREAK_COINS, undoCost, wildCost } from './economy.js';
+import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from './economy.js';
 import { coveredBy } from './levels.js';
 
 export const WILD = 'W';
@@ -18,11 +18,14 @@ export const bonusSize = (card) => (isBonus(card) ? Number(card.slice(1)) : 0);
 const shuffledDecks = (rng) => [1, 2, 3].flatMap(() => shuffle(makeDeck(), rng));
 
 /** Deals a level from the top of a deck: the board, the current card, the draw pile, then the spare cards. */
-export function createGame({ level, rng = Math.random, deck = shuffledDecks(rng), coins = START_COINS }) {
+export function createGame({
+  level, rng = Math.random, deck = shuffledDecks(rng), coins = START_COINS, multiplier = 1,
+}) {
   const rest = [...deck];
   return {
     level,
     covers: coveredBy(level.cards),
+    multiplier,
     board: level.cards.map(({ bonus }) => (bonus ? `+${bonus}` : rest.shift())),
     current: rest.shift(),
     stock: rest.splice(0, level.stock),
@@ -60,12 +63,15 @@ export const isWon = ({ board }) => board.every((card) => card === null);
 /** Whether only buying something or taking back a move can help. */
 export const isLost = (game) => !isWon(game) && game.stock.length === 0 && game.wilds === 0 && !hasMatch(game);
 
-/** What the current streak earns when it is full. */
-export const nextReward = ({ level, rewards }) => level.streak.rewards[rewards % level.streak.rewards.length];
+/** What the current streak earns when it is full. Practice earns no coins. */
+export function nextReward({ level, multiplier, rewards }) {
+  const earned = level.streak.rewards.filter((reward) => multiplier > 0 || reward !== 'coins');
+  return earned[rewards % earned.length];
+}
 
 /** Saves the state for undo. What stays the same, or survives an undo, is left out. */
 function save(game) {
-  const { level, covers, undos, past, ...state } = game;
+  const { level, covers, multiplier, undos, past, ...state } = game;
   past.push(state);
 }
 
@@ -86,7 +92,7 @@ function extendStreak(game) {
   game.streak++;
   if (game.streak < game.level.streak.length) return;
   const reward = nextReward(game);
-  if (reward === 'coins') game.coins += STREAK_COINS;
+  if (reward === 'coins') game.coins += streakCoins(game.multiplier);
   if (reward === 'card') addToStock(game, 1);
   if (reward === 'wild') game.wilds++;
   game.streak = 0;
@@ -101,7 +107,7 @@ export function play(game, index) {
   game.board = game.board.with(index, null);
   collectBonuses(game);
   extendStreak(game);
-  if (isWon(game)) game.coins += payout(game.stock.length).total;
+  if (isWon(game)) game.coins += payout(game.stock.length, game.multiplier).total;
   return true;
 }
 
@@ -144,8 +150,9 @@ export function restock(game) {
   return true;
 }
 
-/** Whether there is a move to take back, and enough coins once its own are returned. */
-export const canUndo = ({ past, undos }) => past.length > 0 && past.at(-1).coins >= undoCost(undos);
+/** Whether there is a move to take back, and enough coins once its own are returned. A win is final. */
+export const canUndo = (game) => !isWon(game) && game.past.length > 0
+  && game.past.at(-1).coins >= undoCost(game.undos);
 
 /** Returns to the state before the last move, and pays for the undo. Returns false if that is not possible. */
 export function undo(game) {

@@ -57,9 +57,9 @@ export function solve({ board, current, stock, spare, covers }) {
   return search(left, current === WILD ? WILD_RANK : rankOf(current), 0, stock.length) ? moves : null;
 }
 
-/** Deals a level until the game can be won. */
-export function dealWinnable(level, rng, coins) {
+/** Deals a level until the game can be won. Takes the other options of `createGame`. */
+export function dealWinnable(level, rng, options) {
   let game;
-  do game = createGame({ level, rng, coins }); while (!solve(game));
+  do game = createGame({ level, rng, ...options }); while (!solve(game));
   return game;
 }

@@ -2,7 +2,7 @@
 
 A TriPeaks-style solitaire adventure for desktop and phone browsers. No build step or runtime dependencies.
 
-The design and milestones are in [docs/PLAN.md](docs/PLAN.md). Levels are playable with streaks and boosters; saved progress and scenes are next.
+The design and milestones are in [docs/PLAN.md](docs/PLAN.md). Levels, streaks, boosters and saved progress work; scenes are next.
 
 Play at <https://pkahly.github.io/jem-solitaire/>.
 
@@ -20,8 +20,11 @@ After changing `style.css` or `src/`, run `npm run stamp`. It updates the versio
 - `src/economy.js`: what things cost and pay
 - `src/game.js`: rules and state of one level
 - `src/solver.js`: finds winning plays, so that every deal can be won without buying anything
-- `src/ui.js`: browser interface
+- `src/progress.js`: level, stars and coins, saved in the browser's local storage
+- `src/table.js`: the screen of a level
+- `src/ui.js`: home screen, and entering a level
+- `src/page.js`: browser helpers shared by the screens
 
-URL options for testing: `?seed=5` fixes the shuffles, `?level=2` opens a level.
+For testing, `?seed=5` in the URL fixes the shuffles. To start over, clear the site's data in the browser.
 
 Card art: Adrian Kennard, CC0. See [assets/cards/SOURCE.md](assets/cards/SOURCE.md). Scenes and icons: Tiny Speck's Glitch, CC0. See [assets/scenes/SOURCE.md](assets/scenes/SOURCE.md) and [assets/icons/SOURCE.md](assets/icons/SOURCE.md).

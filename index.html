@@ -6,57 +6,90 @@
   <meta name="theme-color" content="#1d4b7a">
   <title>Jem Solitaire</title>
   <link rel="icon" href="assets/cards/back.svg">
-  <link rel="stylesheet" href="style.css?v=a414f3be3b">
+  <link rel="stylesheet" href="style.css?v=724fe14c2e">
   <script type="importmap">
     { "imports": {
-      "./src/deck.js": "./src/deck.js?v=a414f3be3b",
-      "./src/economy.js": "./src/economy.js?v=a414f3be3b",
-      "./src/game.js": "./src/game.js?v=a414f3be3b",
-      "./src/levels.js": "./src/levels.js?v=a414f3be3b",
-      "./src/solver.js": "./src/solver.js?v=a414f3be3b"
+      "./src/deck.js": "./src/deck.js?v=724fe14c2e",
+      "./src/economy.js": "./src/economy.js?v=724fe14c2e",
+      "./src/game.js": "./src/game.js?v=724fe14c2e",
+      "./src/levels.js": "./src/levels.js?v=724fe14c2e",
+      "./src/page.js": "./src/page.js?v=724fe14c2e",
+      "./src/progress.js": "./src/progress.js?v=724fe14c2e",
+      "./src/solver.js": "./src/solver.js?v=724fe14c2e",
+      "./src/table.js": "./src/table.js?v=724fe14c2e"
     } }
   </script>
-  <script type="module" src="src/ui.js?v=a414f3be3b"></script>
+  <script type="module" src="src/ui.js?v=724fe14c2e"></script>
 </head>
 <body>
-  <header>
-    <h1>Jem Solitaire</h1>
-    <select id="level" aria-label="Level"></select>
-    <div id="streak" role="img">
-      <span id="pips"></span>
-      <span id="reward"></span>
-    </div>
-    <span id="coins" class="coins" role="img"></span>
-    <button id="new-deal" type="button">New deal</button>
-    <button id="rules-button" type="button" aria-label="Rules">?</button>
-  </header>
+  <section id="home" class="screen" hidden>
+    <header>
+      <span id="stars" class="stars" role="img"></span>
+      <span id="home-coins" class="coins" role="img"></span>
+      <button id="home-rules" type="button" aria-label="Rules">?</button>
+    </header>
+    <main><h1>Jem Solitaire</h1></main>
+    <footer>
+      <button id="play" type="button"><span id="play-action"></span> <span id="play-level"></span></button>
+    </footer>
+  </section>
 
-  <main>
-    <section id="board" aria-label="Board"></section>
-  </main>
-
-  <footer>
-    <p id="status" role="status"></p>
-    <div id="hand">
-      <button id="stock" type="button" class="card"><span id="stock-count" class="badge"></span></button>
-      <div id="played">
-        <span id="previous" class="card" aria-hidden="true"></span>
-        <span id="current" class="card" role="img"></span>
+  <section id="level" class="screen" hidden>
+    <header>
+      <button id="leave" type="button" aria-label="Home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2><span id="level-name"></span> <span id="stake"></span></h2>
+      <div id="streak" role="img">
+        <span id="pips"></span>
+        <span id="reward"></span>
       </div>
-      <button id="wild" type="button" class="card wild"><span id="wild-badge" class="badge"></span></button>
-      <button id="undo" type="button">Undo<span id="undo-cost" class="coins"></span></button>
-    </div>
-  </footer>
+      <span id="coins" class="coins" role="img"></span>
+      <button id="rules-button" type="button" aria-label="Rules">?</button>
+    </header>
+
+    <main id="table">
+      <section id="board" aria-label="Board"></section>
+    </main>
+
+    <footer>
+      <p id="status" role="status"></p>
+      <div id="hand">
+        <button id="stock" type="button" class="card"><span id="stock-count" class="badge"></span></button>
+        <div id="played">
+          <span id="previous" class="card" aria-hidden="true"></span>
+          <span id="current" class="card" role="img"></span>
+        </div>
+        <button id="wild" type="button" class="card wild"><span id="wild-badge" class="badge"></span></button>
+        <button id="undo" type="button">Undo<span id="undo-cost" class="coins"></span></button>
+      </div>
+    </footer>
+  </section>
+
+  <dialog id="entry" aria-labelledby="entry-title" aria-describedby="entry-text">
+    <h2 id="entry-title"></h2>
+    <p id="entry-text"></p>
+    <form method="dialog">
+      <div id="stakes">
+        <button type="button" data-multiplier="1">×1<span class="coins"></span></button>
+        <button type="button" data-multiplier="2">×2<span class="coins"></span></button>
+        <button type="button" data-multiplier="4">×4<span class="coins"></span></button>
+      </div>
+      <button type="button" data-multiplier="0">Practice</button>
+      <button id="entry-cancel">Cancel</button>
+    </form>
+  </dialog>
 
   <dialog id="result" aria-labelledby="result-title" aria-describedby="result-text">
     <h2 id="result-title"></h2>
+    <p id="star" class="stars">+1</p>
     <p id="result-text"></p>
     <form method="dialog">
-      <button id="next" type="button">Next level</button>
+      <button id="finish" type="button">Continue</button>
       <button id="restock" type="button">5 more cards<span id="restock-cost" class="coins"></span></button>
       <button id="buy-wild" type="button">Wild card<span id="buy-wild-cost" class="coins"></span></button>
       <button id="take-back" type="button">Undo<span id="take-back-cost" class="coins"></span></button>
-      <button id="retry" type="button">New deal</button>
+      <button id="give-up" type="button">Give up</button>
       <button id="keep-playing" type="button">Keep playing</button>
     </form>
   </dialog>
@@ -73,6 +106,7 @@
       <li>A wild card matches any card, and does not end your streak. If you have none, you can buy one.</li>
       <li>Some face-down cards are bonus cards, which add to your draw pile.</li>
       <li>Cards left in the draw pile when you win pay extra coins.</li>
+      <li>Entering a level costs coins. Winning it earns a star.</li>
       <li>The first undo in a level is free.</li>
     </ul>
     <p>Every deal can be won without buying anything.</p>

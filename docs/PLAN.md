@@ -71,7 +71,7 @@ Streak rewards, booster prices, payouts, draw pile sizes, levels per scene, unlo
 | Carriage | An obstacle removed by collecting 3 tokens |
 | Extra obstacles | Lock and key, common in the genre |
 | Entry cost and multipliers | Same, tuned to be generous |
-| Practice mode | Same, so a player can never be stuck without coins |
+| Practice mode | Only for players who cannot pay. A win pays enough to enter a level, so nobody is ever stuck. |
 | Stars, scenes, albums | Same loop, original stories |
 | Daily gift | Same, using the device's clock |
 | Purchases, ads, accounts | None. Coins are only earned. |
@@ -139,7 +139,7 @@ Each is written test first and ends playable.
 
 1. **Core level (done).** Matching, drawing, winning, failing, undo, three layouts, phone and desktop.
 2. **Streaks and boosters (done).** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
-3. **Progress.** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
+3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes.** The first album with about 5 scenes and 30 levels, tuned with the simulator.
 5. **Variety.** Runner cards, locks, the token obstacle, more layouts, sound and music.
 6. **Extras.** Daily gift, stickers, a second album, installing to the home screen.

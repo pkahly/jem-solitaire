@@ -5,8 +5,6 @@
 html { height: 100%; }
 
 body {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -15,11 +13,32 @@ body {
   font: 1rem/1.3 system-ui, sans-serif;
 }
 
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: #0b2239a6; }
-h1 { flex: 1; min-width: 0; overflow: hidden; font-size: 1.1rem; text-overflow: ellipsis; white-space: nowrap; }
+.screen { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100%; }
 
-button, select { font: inherit; touch-action: manipulation; cursor: pointer; }
-button:not(.card), select {
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: #0b2239a6; }
+#level h2 { font-size: 1.1rem; white-space: nowrap; }
+#stake { color: #fcd34d; }
+#leave { padding: 0 8px; }
+#leave svg { display: block; width: 24px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+#home header { justify-content: flex-end; gap: 16px; }
+#home main { display: grid; place-items: start center; padding: 6vh 16px; }
+h1 { font-size: clamp(2.2rem, 11vmin, 6rem); line-height: 1.1; text-align: center; text-shadow: 0 3px 12px #0b2239; }
+#home footer { padding: 24px; background: none; text-align: center; }
+#play {
+  min-width: 12em;
+  padding: .5em 1.5em;
+  border: 0;
+  border-radius: 1.2em;
+  background: #fcd34d;
+  box-shadow: 0 4px 14px #0b2239a6;
+  color: #1c1917;
+  font-size: 1.2rem;
+}
+#play-action { display: block; font-size: 1.4em; font-weight: 700; line-height: 1.2; }
+
+button { font: inherit; touch-action: manipulation; cursor: pointer; }
+button:not(.card) {
   min-height: 40px;
   padding: 4px .75em;
   border: 1px solid #ffffff80;
@@ -29,16 +48,17 @@ button:not(.card), select {
 }
 button:disabled { cursor: default; }
 button:not(.card):disabled { opacity: .5; }
-:is(button, select):focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
+button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
 
-.coins { display: inline-flex; align-items: center; font-weight: 600; white-space: nowrap; }
-.coins::before {
+:is(.coins, .stars) { display: inline-flex; align-items: center; font-weight: 600; white-space: nowrap; }
+:is(.coins, .stars)::before {
   width: 1.3em;
   height: 1.3em;
   margin-right: .25em;
   background: url("assets/icons/coin.svg") center / contain no-repeat;
   content: "";
 }
+#home .stars::before, dialog .stars::before { background-image: url("assets/icons/star.svg"); }
 button > .coins { margin-left: .5em; }
 
 /* Slots for the cards of a streak, then what completing it earns. */
@@ -63,7 +83,7 @@ button > .coins { margin-left: .5em; }
 .icon.card-icon { background-image: url("assets/cards/back.svg"); }
 .flying { position: fixed; z-index: 5; pointer-events: none; }
 
-main { container-type: size; display: grid; place-content: center; margin: 10px 8px; }
+#table { container-type: size; display: grid; place-content: center; margin: 10px 8px; }
 
 /* `--columns` and `--rows` give the level's size in card widths. A unit is a card and the gap beside it. */
 #board {
@@ -141,27 +161,21 @@ footer { padding: 6px 12px 12px; background: #0b2239a6; }
 @media (orientation: portrait) {
   /* The streak gets its own line. */
   #streak { order: 1; }
-  header::after { order: 0; width: 100%; content: ""; }
+  #level h2 { flex: 1; }
+  #level header::after { order: 0; width: 100%; content: ""; }
   :root { --hand-card: max(48px, 18vmin); }
-}
-
-/* The title does not fit beside the buttons. */
-@media (max-width: 480px) {
-  h1 { display: none; }
-  #level { flex: 1; min-width: 0; }
 }
 
 /* Wide, short screens have more room beside the board than below it. */
 @media (orientation: landscape) and (max-height: 600px) {
   :root { --hand-card: clamp(48px, 17vh, 100px); }
-  body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
-  header { grid-column: 1 / -1; }
-  h1 { display: none; }
-  #level { min-width: 0; flex: 0 1 auto; }
+  #level { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  #level header { grid-column: 1 / -1; }
+  #home main { padding: 1vh 16px; }
   header { flex-wrap: nowrap; }
   #streak { padding: 5px 10px; }
   .pip { width: 1em; }
-  footer { display: grid; align-content: center; width: 176px; padding: 6px; }
+  #level footer { display: grid; align-content: center; width: 176px; padding: 6px; }
   #status { min-height: 2.6em; font-size: .85rem; }
   #hand { flex-wrap: wrap; gap: 10px; }
 }
@@ -184,3 +198,8 @@ dialog button:not(.card) { min-height: 44px; background: #1d4b7a; color: #fff; }
 dialog button { display: inline-flex; align-items: center; }
 #result { text-align: center; }
 #result-text { white-space: pre-line; }
+#result .stars { margin-bottom: 6px; font-size: 1.6rem; }
+#entry { text-align: center; }
+#stakes { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#stakes button { flex-direction: column; justify-content: center; padding: 8px 4px; font-size: 1.1rem; font-weight: 700; }
+#stakes .coins { margin: 0; font-size: 1rem; }

@@ -2,7 +2,8 @@
 import { after, before } from 'node:test';
 import { chromium } from 'playwright';
 import { seededRng } from '../src/deck.js';
-import { LEVELS } from '../src/levels.js';
+import { entryCost, START_COINS } from '../src/economy.js';
+import { layoutOf } from '../src/progress.js';
 import { dealWinnable } from '../src/solver.js';
 import { serve } from './site.js';
 
@@ -19,15 +20,30 @@ after(async () => {
   site?.close();
 });
 
-/** Opens a level, and returns a game with the same deal. */
-export async function open(t, { level = 1, seed = 1, viewport: [width, height] = SCREENS.phone, ...options } = {}) {
+/** Opens the home screen of a player with some progress. Options are the progress, and those of a browser page. */
+export async function openHome(t, {
+  level = 1, stars = level - 1, coins = START_COINS, seed = 1, viewport: [width, height] = SCREENS.phone, ...options
+} = {}) {
   const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
   t.after(() => page.close());
   const errors = [];
   page.on('pageerror', (error) => errors.push(error));
   page.on('response', (response) => { if (response.status() >= 400) errors.push(response.url()); });
   page.setDefaultTimeout(5000);
-  await page.goto(`${site.url}?level=${level}&seed=${seed}`);
+  await page.addInitScript((progress) => {
+    if (!localStorage.getItem('jem-solitaire')) localStorage.setItem('jem-solitaire', progress);
+  }, JSON.stringify({ version: 1, level: level - 1, stars, coins, game: null }));
+  await page.goto(`${site.url}?seed=${seed}`);
+  await page.locator('#play').waitFor();
+  return { page, errors };
+}
+
+/** Enters a level from the home screen. Its game has the same deal, with `coins` left after entering. */
+export async function open(t, { level = 1, seed = 1, coins = START_COINS, multiplier = 1, ...options } = {}) {
+  const before = coins + entryCost(level - 1, multiplier);
+  const { page, errors } = await openHome(t, { level, seed, coins: before, ...options });
+  await page.click('#play');
+  await page.click(`[data-multiplier="${multiplier}"]`);
   await page.locator('#board .card').first().waitFor();
-  return { page, errors, game: dealWinnable(LEVELS[level - 1], seededRng(seed)) };
+  return { page, errors, game: dealWinnable(layoutOf(level - 1), seededRng(seed), { coins, multiplier }) };
 }
