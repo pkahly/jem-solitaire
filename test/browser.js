@@ -14,6 +14,14 @@ export const SCREENS = {
   tablet: [768, 1024], desktop: [1440, 900], '4K': [3840, 2160],
 };
 
+/**
+ * Keeps the browsers away from the sound and message services of the desktop. Otherwise each page with music
+ * shows up there as a player, which can overload the desktop and freeze the pages.
+ */
+const env = {
+  ...process.env, PULSE_SERVER: 'unix:/nonexistent', PIPEWIRE_REMOTE: 'nonexistent', ALSA_CONFIG_PATH: '/dev/null', DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent',
+};
+
 let browser;
 /** Lets pages play sound before the first tap. */
 let autoplayBrowser;
@@ -21,7 +29,7 @@ let site;
 before(async () => { 
   [browser, autoplayBrowser, site] = await Promise.all([
     ...['user-gesture-required', 'no-user-gesture-required'].map((policy) => chromium.launch({
-      ignoreDefaultArgs: ['--autoplay-policy=user-gesture-required'], args: [`--autoplay-policy=${policy}`],
+      env, ignoreDefaultArgs: ['--autoplay-policy=user-gesture-required'], args: [`--autoplay-policy=${policy}`],
     })),
     serve(),
   ]);
