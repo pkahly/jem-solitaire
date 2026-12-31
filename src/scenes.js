@@ -396,11 +396,407 @@ const SANDS = [
   },
 ];
 
+const SHORES = [
+  {
+    id: 'beach',
+    name: 'Umbrella Beach',
+    tasks: [
+      { name: 'Chase off the rain clouds', cost: 1, layers: ['sky'] },
+      { name: 'Fill the bay', cost: 1, layers: ['far'] },
+      {
+        name: 'Rake the beach',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'starfruit', x: 61, y: 88, width: 4 }],
+      },
+      {
+        name: 'Invite the crab and the chick',
+        cost: 2,
+        objects: [{ image: 'crab', x: 54, y: 87, width: 6.5 }, { image: 'chick', x: 42, y: 74, width: 4 }],
+      },
+    ],
+  },
+  {
+    id: 'island',
+    name: 'Shell Island',
+    tasks: [
+      { name: 'Clear the horizon', cost: 1, layers: ['sky'] },
+      { name: 'Raise the island', cost: 1, layers: ['far'] },
+      {
+        name: 'Scatter the shells',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'conch', x: 61.5, y: 88, width: 4 }],
+      },
+      {
+        name: 'Welcome the flamingos and the squid',
+        cost: 2,
+        objects: [{ image: 'flamingo', x: 46, y: 87, width: 7.5 }, { image: 'squid', x: 56, y: 68, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'boardwalk',
+    name: 'Beach Bar',
+    tasks: [
+      { name: 'Let the breeze in', cost: 1, layers: ['sky'] },
+      { name: 'Smooth the waves', cost: 1, layers: ['far'] },
+      {
+        name: 'Open the beach bar',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'beachball', x: 61, y: 87, width: 4.5 }],
+      },
+      {
+        name: 'Meet the bartender and the frog',
+        cost: 2,
+        objects: [{ image: 'bartender', x: 44, y: 87, width: 7.5 }, { image: 'yoga_frog', x: 55, y: 86, width: 4.5 }],
+      },
+    ],
+  },
+  {
+    id: 'sunset',
+    name: 'Sunset Bay',
+    tasks: [
+      { name: 'Set the evening sun', cost: 1, layers: ['sky'] },
+      { name: 'Calm the bay', cost: 1, layers: ['far'] },
+      {
+        name: 'Sweep the dark sand',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'lantern', x: 39, y: 88, width: 3.5 }],
+      },
+      {
+        name: 'Wake the robot and the butterfly',
+        cost: 2,
+        objects: [{ image: 'robot', x: 47, y: 88, width: 6 }, { image: 'butterfly', x: 56, y: 58, width: 4.5 }],
+      },
+    ],
+  },
+  {
+    id: 'sunken',
+    name: 'Sunken Arena',
+    tasks: [
+      { name: 'Let light into the water', cost: 1, layers: ['sky'] },
+      { name: 'Raise the old arena', cost: 1, layers: ['far'] },
+      {
+        name: 'Clean the sea floor',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'barnacles', x: 39.5, y: 88, width: 5 }],
+      },
+      {
+        name: 'Call the salmon and the crab',
+        cost: 2,
+        objects: [{ image: 'salmon', x: 47, y: 62, width: 8 }, { image: 'crab', x: 57, y: 88, width: 6.5 }],
+      },
+    ],
+  },
+];
+
+const DEEP = [
+  {
+    id: 'reef',
+    name: 'Coral Reef',
+    tasks: [
+      { name: 'Clear the shallows', cost: 1, layers: ['sky'] },
+      { name: 'Grow back the reef', cost: 1, layers: ['far'] },
+      {
+        name: 'Plant the corals',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'beryl_rock', x: 61, y: 88, width: 4.5 }],
+      },
+      {
+        name: 'Meet the coral spirit and the squid',
+        cost: 2,
+        objects: [{ image: 'coral_spirit', x: 45, y: 87, width: 6.5 }, { image: 'squid', x: 55, y: 62, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'bones',
+    name: 'Bone Cave',
+    tasks: [
+      { name: 'Light the cave', cost: 1, layers: ['sky'] },
+      { name: 'Carve the walls', cost: 1, layers: ['far'] },
+      {
+        name: 'Dust off the old bones',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'sparkly_rock', x: 39, y: 88, width: 5 }],
+      },
+      {
+        name: 'Greet the trader and the pet rock',
+        cost: 2,
+        objects: [{ image: 'trader', x: 47, y: 88, width: 6.5 }, { image: 'pet_rock', x: 56.5, y: 88, width: 4 }],
+      },
+    ],
+  },
+  {
+    id: 'abyss',
+    name: 'Blue Abyss',
+    tasks: [
+      { name: 'Catch the sunbeams', cost: 1, layers: ['sky'] },
+      { name: 'Part the seaweed', cost: 1, layers: ['far'] },
+      {
+        name: 'Lay the pebble path',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'metal_rock', x: 39.5, y: 87, width: 5 }],
+      },
+      {
+        name: 'Call the fish and the smuggler',
+        cost: 2,
+        objects: [{ image: 'salmon', x: 47, y: 50, width: 9 }, { image: 'smuggler', x: 56.5, y: 87, width: 6.5 }],
+      },
+    ],
+  },
+  {
+    id: 'strange',
+    name: 'Ember Valley',
+    tasks: [
+      { name: 'Cool the red sky', cost: 1, layers: ['sky'] },
+      { name: 'Raise the glowing peaks', cost: 1, layers: ['far'] },
+      {
+        name: 'Grow the strange plants',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'obelisk', x: 39.5, y: 86, width: 4 }],
+      },
+      {
+        name: 'Meet the lizard and the robot',
+        cost: 2,
+        objects: [{ image: 'widget', x: 46, y: 87, width: 6.5 }, { image: 'officer', x: 56, y: 87, width: 7.5 }],
+      },
+    ],
+  },
+  {
+    id: 'ridge',
+    name: 'Windy Ridge',
+    tasks: [
+      { name: 'Gather the great cloud', cost: 1, layers: ['sky'] },
+      { name: 'Raise the ridge', cost: 1, layers: ['far'] },
+      {
+        name: 'Plant the mountain pines',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'mailbox', x: 61.5, y: 88, width: 3 }],
+      },
+      {
+        name: 'Welcome the winged boar and the ranger',
+        cost: 2,
+        objects: [{ image: 'batterfly', x: 46, y: 52, width: 7.5 }, { image: 'fox_ranger', x: 54, y: 88, width: 5.5 }],
+      },
+    ],
+  },
+];
+
+const WINTER = [
+  {
+    id: 'snowfield',
+    name: 'Snowy Pines',
+    tasks: [
+      { name: 'Bring the first snow', cost: 1, layers: ['sky'] },
+      { name: 'Frost the far hills', cost: 1, layers: ['far'] },
+      {
+        name: 'Dress the pines in snow',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'sparkly_rock', x: 39.5, y: 88, width: 5.5 }],
+      },
+      {
+        name: 'Meet the snow bear and the fox',
+        cost: 2,
+        objects: [{ image: 'snow_bear', x: 55, y: 88, width: 7.5 }, { image: 'fox', x: 45.5, y: 88, width: 8 }],
+      },
+    ],
+  },
+  {
+    id: 'cabins',
+    name: 'Quiet Cabins',
+    tasks: [
+      { name: 'Brighten the winter sky', cost: 1, layers: ['sky'] },
+      { name: 'Fill in the frosty woods', cost: 1, layers: ['far'] },
+      {
+        name: 'Light the cabin fires',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'mailbox', x: 61.5, y: 88, width: 3 }],
+      },
+      {
+        name: 'Welcome the knitter and her kitten',
+        cost: 2,
+        objects: [{ image: 'grandmother', x: 46.5, y: 88, width: 6.5 }, { image: 'kitten', x: 55.5, y: 88, width: 4 }],
+      },
+    ],
+  },
+  {
+    id: 'village',
+    name: 'Smoky Village',
+    tasks: [
+      { name: 'Paint the evening sky', cost: 1, layers: ['sky'] },
+      { name: 'Raise the snowy peaks', cost: 1, layers: ['far'] },
+      {
+        name: 'Warm the village',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'lantern', x: 39, y: 88, width: 3.5 }],
+      },
+      {
+        name: 'Open the hot pancake stand',
+        cost: 2,
+        objects: [{ image: 'robot_waiter', x: 47, y: 88, width: 5 }, { image: 'pancakes', x: 56, y: 88, width: 5.5 }],
+      },
+    ],
+  },
+  {
+    id: 'lights',
+    name: 'Festival of Lights',
+    tasks: [
+      { name: 'Hang the moon', cost: 1, layers: ['sky'] },
+      { name: 'Fill the night woods', cost: 1, layers: ['far'] },
+      {
+        name: 'Light the festival trees',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'present', x: 39.5, y: 88, width: 4.5 }, { image: 'blue_present', x: 61.5, y: 88, width: 4 }],
+      },
+      {
+        name: 'Greet the yeti and the piglet',
+        cost: 2,
+        objects: [{ image: 'winter_yeti', x: 47, y: 88, width: 6 }, { image: 'piglet', x: 55.5, y: 88, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'starlit',
+    name: 'Starlit Pines',
+    tasks: [
+      { name: 'Scatter the stars', cost: 1, layers: ['sky'] },
+      { name: 'Bring back the mountain', cost: 1, layers: ['far'] },
+      {
+        name: 'Tend the night woods',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'fir_tree', x: 61, y: 88, width: 5 }],
+      },
+      {
+        name: 'Call the ghost and the sloth',
+        cost: 2,
+        objects: [{ image: 'ghost', x: 46.5, y: 84, width: 4.5 }, { image: 'sloth', x: 55, y: 44, width: 5.5 }],
+      },
+    ],
+  },
+];
+
+const STORY = [
+  {
+    id: 'cake',
+    name: 'Cake Mountain',
+    tasks: [
+      { name: 'Sweeten the sky', cost: 1, layers: ['sky'] },
+      { name: 'Grow the lollipop trees', cost: 1, layers: ['far'] },
+      {
+        name: 'Ice the great cake',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'berry_ice', x: 39.5, y: 85, width: 3.5 }],
+      },
+      {
+        name: 'Invite the pig and the horse',
+        cost: 2,
+        objects: [{ image: 'piggy', x: 46, y: 85, width: 7 }, { image: 'horse', x: 55.5, y: 85, width: 6.5 }],
+      },
+    ],
+  },
+  {
+    id: 'clouds',
+    name: 'Castle in the Clouds',
+    tasks: [
+      { name: 'Light the pink stars', cost: 1, layers: ['sky'] },
+      { name: 'Lift the castle', cost: 1, layers: ['far'] },
+      {
+        name: 'Fluff the clouds',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'rainbow_star', x: 61, y: 86, width: 5.5 }],
+      },
+      {
+        name: 'Meet the star butterfly and the ghost',
+        cost: 2,
+        objects: [{ image: 'butterfly', x: 46.5, y: 54, width: 5 }, { image: 'ghost', x: 54.5, y: 84, width: 4.5 }],
+      },
+    ],
+  },
+  {
+    id: 'bluewood',
+    name: 'Bluewood',
+    tasks: [
+      { name: 'Freshen the air', cost: 1, layers: ['sky'] },
+      { name: 'Roll out the hills', cost: 1, layers: ['far'] },
+      {
+        name: 'Wake the blue trees',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'blue_mushroom', x: 39, y: 85, width: 4 }],
+      },
+      {
+        name: 'Welcome the root spirit and the caterpillar',
+        cost: 2,
+        objects: [{ image: 'root_spirit', x: 55, y: 85, width: 5.5 }, { image: 'caterpillar', x: 46, y: 85, width: 5 }],
+      },
+    ],
+  },
+  {
+    id: 'castle',
+    name: 'The Old Castle',
+    tasks: [
+      { name: 'Call the clouds back', cost: 1, layers: ['sky'] },
+      { name: 'Raise the green hills', cost: 1, layers: ['far'] },
+      {
+        name: 'Rebuild the castle',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'sign', x: 39.5, y: 86, width: 4 }],
+      },
+      {
+        name: 'Greet the gnome and the hen',
+        cost: 2,
+        objects: [{ image: 'gnome', x: 46, y: 86, width: 4 }, { image: 'chicken', x: 55, y: 86, width: 4 }],
+      },
+    ],
+  },
+  {
+    id: 'mill',
+    name: 'Harvest Mill',
+    tasks: [
+      { name: 'Open the autumn sky', cost: 1, layers: ['sky'] },
+      { name: 'Gild the mountains', cost: 1, layers: ['far'] },
+      {
+        name: 'Mend the windmill',
+        cost: 2,
+        layers: ['near'],
+        objects: [{ image: 'pumpkin', x: 61.5, y: 88, width: 5 }],
+      },
+      {
+        name: 'Meet the scarecrow and the piglet',
+        cost: 2,
+        objects: [{ image: 'gardening_vendor', x: 46, y: 88, width: 7 }, { image: 'piglet', x: 55.5, y: 88, width: 5 }],
+      },
+    ],
+  },
+];
+
 export const ALBUMS = [
   { name: 'The Faded Woodland', scenes: WOODLAND },
   { name: 'Beyond the Woods', scenes: BEYOND },
   { name: 'The Enchanted Forest', scenes: ENCHANTED },
   { name: 'Sands and Summits', scenes: SANDS },
+  { name: 'Sunlit Shores', scenes: SHORES },
+  { name: 'Depths and Heights', scenes: DEEP },
+  { name: 'Winter Lights', scenes: WINTER },
+  { name: 'The Storybook', scenes: STORY },
 ];
 
 /** All scenes, in the order they are restored. */

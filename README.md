@@ -2,7 +2,7 @@
 
 A TriPeaks-style solitaire adventure for desktop and phone browsers. No build step or runtime dependencies.
 
-The design and milestones are in [docs/PLAN.md](docs/PLAN.md). Four albums of scenes are playable, on 20 layouts, with daily gifts and a sticker book.
+The design and milestones are in [docs/PLAN.md](docs/PLAN.md). Eight albums of scenes are playable, on 20 layouts, with daily gifts and a sticker book.
 
 Play at <https://pkahly.github.io/jem-solitaire/>. Phones and desktop browsers can install it as an app from their menu.
 
@@ -37,6 +37,6 @@ After changing `index.html`, `style.css`, `src/` or `assets/`, run `npm run stam
 
 For testing, `?seed=5` in the URL fixes the shuffles. To start over, clear the site's data in the browser.
 
-Card art: Adrian Kennard, CC0. See [assets/cards/SOURCE.md](assets/cards/SOURCE.md). Scenes of the first two albums, creatures, stickers, special cards and icons: Tiny Speck's Glitch, CC0. Magpie: j4p4n on Openclipart, CC0. Scenes of the other albums: [CraftPix.net](https://craftpix.net), [OGA-BY 3.0](https://opengameart.org/content/oga-by-30-faq). See `SOURCE.md` in [assets/scenes](assets/scenes/SOURCE.md), [assets/creatures](assets/creatures/SOURCE.md), [assets/stickers](assets/stickers/SOURCE.md), [assets/specials](assets/specials/SOURCE.md) and [assets/icons](assets/icons/SOURCE.md).
+Card art: Adrian Kennard, CC0. See [assets/cards/SOURCE.md](assets/cards/SOURCE.md). Scenes of the first two albums, creatures, stickers, special cards and icons: Tiny Speck's Glitch, CC0. Magpie: j4p4n on Openclipart, CC0. Scenes of the other albums: [CraftPix.net](https://craftpix.net), [OGA-BY 3.0](https://opengameart.org/content/oga-by-30-faq), and one by Nashki, CC0. See `SOURCE.md` in [assets/scenes](assets/scenes/SOURCE.md), [assets/creatures](assets/creatures/SOURCE.md), [assets/stickers](assets/stickers/SOURCE.md), [assets/specials](assets/specials/SOURCE.md) and [assets/icons](assets/icons/SOURCE.md).
 
 Music: "Enchanted Valley" and "Fireflies and Stardust" by Kevin MacLeod (incompetech.com), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Sound effects: Kenney, CC0. See [assets/sounds/SOURCE.md](assets/sounds/SOURCE.md).

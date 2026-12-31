@@ -120,4 +120,19 @@ describe('rewards', { concurrency: 4 }, () => {
     assert.equal(await page.locator('#sticker-list .missing').count(), 6);
     assert.equal(await page.locator('#sticker-list .missing:enabled').count(), 0);
   });
+
+  test('the sticker book turns between two halves of its sets', async (t) => {
+    const { page, errors } = await openHome(t, { saved: { stickers: [SETS[8].stickers[0].id] } });
+    await page.click('#stickers-button');
+    const tabs = () => page.locator('#set-tabs button').allInnerTexts();
+    assert.deepEqual((await tabs()).map((text) => text.split('\n')[0]), SETS.slice(0, 8).map(({ name }) => name));
+    await page.click('#more-sets');
+    assert.deepEqual((await tabs()).map((text) => text.split('\n')[0]), SETS.slice(8).map(({ name }) => name));
+    assert.ok((await page.innerText('#sticker-list')).includes(SETS[8].stickers[0].name));
+    await page.click('#set-tabs button >> nth=2');
+    assert.ok((await page.getAttribute('#sticker-list .missing >> nth=0', 'aria-label')).includes(SETS[10].stickers[0].name));
+    await page.click('#more-sets');
+    assert.ok((await tabs())[0].startsWith(SETS[0].name));
+    assert.deepEqual(errors, []);
+  });
 });

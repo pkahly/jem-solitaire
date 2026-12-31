@@ -21,6 +21,14 @@ export const SETS = [
   makeSet('Spirits', { root_spirit: 'Root spirit', stone_face: 'Stone face', horned_cook: 'Horned cook', mushroom_spirit: 'Mushroom spirit', old_lady: 'Old lady', ember_spirit: 'Ember spirit' }),
   makeSet('Picnic', { apples: 'Apples', cheese: 'Cheese', waffle: 'Waffle', popcorn: 'Popcorn', pi: 'Pi pie', rainbow_ice: 'Rainbow ice' }),
   makeSet('Treasures', { conch: 'Conch', chocolate_hare: 'Chocolate hare', carved_cube: 'Carved cube', crown: 'Crown', sun_trophy: 'Sun trophy', gem_trophy: 'Gem trophy' }),
+  makeSet('Orchard', { cherry: 'Cherry', lemon: 'Lemon', strawberry: 'Strawberry', plums: 'Plums', grapes: 'Grapes', pineapple: 'Pineapples' }),
+  makeSet('Vegetables', { carrot: 'Carrot', tomato: 'Tomato', corn: 'Corn', pickle: 'Pickle', mushroom: 'Mushroom', pumpkin: 'Pumpkin' }),
+  makeSet('Breakfast', { fried_eggs: 'Fried eggs', coffee: 'Coffee', pancakes: 'Pancakes', honey: 'Honey', crepes: 'Crêpes', berry_bowl: 'Berry bowl' }),
+  makeSet('Spring Eggs', { blue_egg: 'Blue egg', mint_egg: 'Mint egg', red_egg: 'Red egg', violet_egg: 'Violet egg', striped_egg: 'Striped egg', gift_egg: 'Gift egg' }),
+  makeSet('Winter', { ornament: 'Ornament', cracker: 'Cracker', ice_rock: 'Ice rock', present: 'Present', fir_tree: 'Fir tree', winter_yeti: 'Winter yeti' }),
+  makeSet('Toy Box', { letter_block: 'Letter block', dice: 'Dice', toy_star: 'Star', big_die: 'Big die', golden_chick: 'Golden chick', play_cube: 'Play cube' }),
+  makeSet('Clockwork', { tin_robot: 'Tin robot', wooden_cube: 'Wooden cube', clerk: 'Clerk', tool_seller: 'Tool seller', bartender: 'Bartender', spiky_beast: 'Spiky beast' }),
+  makeSet('Jewels', { amber: 'Amber', sapphire: 'Sapphire', ruby: 'Ruby', moonstone: 'Moonstone', diamond: 'Diamond', pendant: 'Magic pendant' }),
 ];
 
 export const STICKERS = SETS.flatMap(({ stickers }) => stickers);

@@ -122,6 +122,7 @@ Limits:
 
 ### Other packs
 
+- CraftPix [beach](https://opengameart.org/content/beach-2d-backgrounds), [underwater](https://opengameart.org/content/underwater-world-parallax-backgrounds), [winter](https://opengameart.org/content/winter-holiday-2d-backgrounds) and [parallax](https://opengameart.org/content/parallax-2d-backgrounds) backgrounds, for the last four albums. OGA-BY 3.0.
 - CraftPix [desert](https://opengameart.org/content/scrolling-desert-backgrounds) and [horizontal](https://opengameart.org/content/horizontal-2d-backgrounds) backgrounds: layered like the fairy-tale ones, and used with them for the third and fourth album. OGA-BY 3.0.
 - CraftPix [fairy-tale](https://opengameart.org/content/fairy-tale-2d-backgrounds) and [cartoon](https://opengameart.org/content/fantasy-cartoon-game-backgrounds) backgrounds: brighter and closest to the target's look, four each. OGA-BY 3.0, so credit is required. No matching characters or items found.
 - Kenney's packs: CC0, simple and flat. Useful for buttons and panels.
@@ -147,7 +148,7 @@ Each is written test first and ends playable.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
 5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), flowers, a magpie, 20 layouts, sound and music.
-6. **Extras (done).** Daily gift, 48 stickers in eight sets, four albums with 20 scenes, installing to the home screen.
+6. **Extras (done).** Daily gift, 96 stickers in 16 sets, eight albums with 40 scenes, installing to the home screen.
 
 ## 6. Decisions
 

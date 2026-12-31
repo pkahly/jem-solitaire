@@ -12,6 +12,8 @@ let rng;
 let onChange;
 /** The number of the set shown. */
 let shownSet = 0;
+/** How many sets have their tabs shown at once. */
+const HALF = SETS.length / 2;
 
 const today = () => dayOf(new Date());
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -58,8 +60,10 @@ function renderStickers() {
   $('tokens').textContent = progress.tokens;
   $('open-pack').disabled = progress.packs === 0;
   $('open-pack').textContent = progress.packs > 0 ? `Open a pack (${progress.packs})` : 'No packs';
-  showTabs($('set-tabs'), SETS.map(({ name, stickers }) => `${name}\n${stickers.filter(isOwned).length}/${stickers.length}`), shownSet, (i) => {
-    shownSet = i;
+  const first = shownSet < HALF ? 0 : HALF;
+  $('more-sets').textContent = first === 0 ? 'More sets' : 'First sets';
+  showTabs($('set-tabs'), SETS.slice(first, first + HALF).map(({ name, stickers }) => `${name}\n${stickers.filter(isOwned).length}/${stickers.length}`), shownSet - first, (i) => {
+    shownSet = first + i;
     renderStickers();
   });
   $('sticker-list').replaceChildren(...SETS[shownSet].stickers.map((sticker) => {
@@ -131,6 +135,10 @@ export function initRewards(shown, random, changed) {
     $('sticker-news').textContent = '';
     renderStickers();
     $('stickers').showModal();
+  });
+  $('more-sets').addEventListener('click', () => {
+    shownSet = shownSet < HALF ? HALF : 0;
+    renderStickers();
   });
   for (const id of ['open-pack', 'open-next']) $(id).addEventListener('click', showPack);
   // A new day may have begun meanwhile.
