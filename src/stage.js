@@ -40,7 +40,11 @@ export function setPannable(view, pannable) {
   else view.scrollTo(0, 0);
 }
 
-/** Shows a task being done, and waits until it is. */
+/**
+ * Shows a task being done, and waits until it is.
+ * @param {any} view
+ * @param {{ layers?: string[], objects?: any[] }} task
+ */
 export async function showTask(view, { layers = [], objects = [] }) {
   const stage = view.firstElementChild;
   for (const layer of layers) stage.querySelector(`[data-layer="${layer}"]`).classList.remove('faded');

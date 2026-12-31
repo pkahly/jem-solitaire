@@ -17,14 +17,17 @@ const urlOf = (name) => assetUrl(`sounds/${name}.mp3`);
 const wanted = { music: true, effects: true };
 const buffers = {};
 const tracks = {};
-/** Plays the effects. Null until the first tap or key. */
+/**
+ * Plays the effects. Null until the first tap or key.
+ * @type {AudioContext | null}
+ */
 let context = null;
 let screen = 'home';
 
 async function loadEffect(name) {
   try {
     const response = await fetch(urlOf(name));
-    if (response.ok) buffers[name] = await context.decodeAudioData(await response.arrayBuffer());
+    if (response.ok && context) buffers[name] = await context.decodeAudioData(await response.arrayBuffer());
   } catch { /* Play on without this sound. */ }
 }
 
@@ -57,7 +60,7 @@ function allowSound() {
 
 /** Plays a sound effect. A higher `rate` raises its pitch. */
 export function playEffect(name, rate = 1) {
-  if (!wanted.effects || !buffers[name] || document.hidden) return;
+  if (!context || !wanted.effects || !buffers[name] || document.hidden) return;
   const source = context.createBufferSource();
   source.buffer = buffers[name];
   source.playbackRate.value = rate;

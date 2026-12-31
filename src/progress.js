@@ -99,7 +99,7 @@ function receive(progress, sticker) {
   }
   progress.stickers = [...progress.stickers, sticker.id];
   const set = SETS.find(({ stickers }) => stickers.includes(sticker));
-  const completed = set.stickers.every(({ id }) => progress.stickers.includes(id)) ? set : undefined;
+  const completed = set?.stickers.every(({ id }) => progress.stickers.includes(id)) ? set : undefined;
   if (completed) earn(progress, SET_COINS);
   return { sticker, isNew: true, completed };
 }
@@ -164,7 +164,7 @@ const isCollection = (stickers) => new Set(stickers).size === stickers.length
  */
 export function load(store = browserStore()) {
   try {
-    const { version, game, ...saved } = JSON.parse(readSave(store));
+    const { version, game, ...saved } = JSON.parse(readSave(store) ?? 'null');
     const progress = { ...newProgress(), packs: saved.level, ...saved };
     const { level, stars, coins, scene, done, gift, packs, tokens, stickers } = progress;
     if (version !== VERSION || ![saved.level, saved.stars, saved.coins, packs, tokens, gift.day].every(isCount)

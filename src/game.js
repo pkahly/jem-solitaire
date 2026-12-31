@@ -34,6 +34,8 @@ function placeMagpie({ cards }) {
 /** One deck for the deal, and two more for spare cards. */
 const shuffledDecks = (rng) => [1, 2, 3].flatMap(() => shuffle(makeDeck(), rng));
 
+/** @typedef {ReturnType<typeof createGame>} Game */
+
 /** Deals a level from the top of a deck: the board, the current card, the draw pile, then the spare cards. */
 export function createGame({
   level, rng = Math.random, deck = shuffledDecks(rng), coins = START_COINS, multiplier = 1,
@@ -48,7 +50,7 @@ export function createGame({
     board,
     current,
     /** The card that was current before, or null. */
-    previous: null,
+    previous: /** @type {string | null} */ (null),
     stock: rest.splice(0, level.stock),
     spare: rest,
     /** For each position, the moves left before its flower wilts, or 0. Practice earns no coins, so it has none. */

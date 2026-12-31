@@ -148,8 +148,8 @@ async function restoreTask(task) {
 function showSceneDone() {
   const more = hasNextScene(progress);
   $('scene-done-title').textContent = `${currentScene().name} is restored!`;
-  const next = more && albumOf(SCENES[progress.scene + 1]);
-  const opened = more && next !== albumOf(currentScene()) ? ` A new album opens: ${ALBUMS[next].name}.` : '';
+  const next = albumOf(more ? SCENES[progress.scene + 1] : currentScene());
+  const opened = next !== albumOf(currentScene()) ? ` A new album opens: ${ALBUMS[next].name}.` : '';
   $('scene-done-text').textContent = more ? `You earned ${SCENE_COINS} coins.${opened}`
     : 'The whole woodland and all the lands beyond are back to life. Keep playing to collect coins and stickers.';
   $('next-scene').hidden = !more;

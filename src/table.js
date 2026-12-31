@@ -24,8 +24,11 @@ const REWARDS = {
 /** How long mirrors take to catch up with the current card, in ms. */
 const MIRROR_MS = 2500;
 
-/** The game shown, or null. */
-let game = null;
+/**
+ * The game shown. Only unset while the table is closed, when nothing but `openTable` uses it.
+ * @type {import('./game.js').Game}
+ */
+let game;
 /** Called after every move. */
 let onChange;
 /** The board's buttons, by position. */
@@ -378,7 +381,7 @@ export function openTable(shown, changed) {
 export function closeTable() {
   clearTimeout(reflection);
   $('result').close();
-  game = null;
+  game = /** @type {any} */ (null);
 }
 
 /** Closes the result, then changes the game. */
