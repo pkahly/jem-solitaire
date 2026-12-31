@@ -17,7 +17,7 @@
 
 | Files | Originals | Pack |
 |---|---|---|
-| `play`, `draw`, `deal`, `thicket`, `coins` | `card-place-2`, `card-slide-4`, `card-shuffle`, `card-fan-1`, `chips-handle-6` | [Casino](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) |
+| `play`, `draw`, `undo`, `deal`, `thicket`, `coins` | `card-place-2`, `card-slide-4`, `card-shove-3`, `card-shuffle`, `card-fan-1`, `chips-handle-6` | [Casino](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) |
 | `wild`, `collect`, `reward` | `powerUp2`, `powerUp7`, `powerUp8` | [Digital](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) |
 | `unlock`, `wrong`, `tap` | `switch16`, `click3`, `click2` | [Interface](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) |
 | `win`, `lose`, `restore` | `jingles_STEEL02`, `jingles_STEEL14`, `jingles_PIZZA10` | [Jingles](https://opengameart.org/content/85-short-music-jingles) |

@@ -65,8 +65,7 @@ Streak rewards, booster prices, payouts, draw pile sizes, levels per scene, unlo
 
 | Target | Ours |
 |---|---|
-| Core play, bonus cards, wild, restock | Same mechanics |
-| Undo | None. Moves are final. |
+| Core play, bonus cards, wild, undo, restock | Same mechanics |
 | Streak meter | Same. Each level defines its length and rewards (coins, extra card, wild). |
 | Runner cards | Shift on every move |
 | Carriage | An obstacle removed by collecting 3 tokens |
@@ -142,7 +141,7 @@ Each star task restores part of a scene. The scenes are split into sky, far and 
 
 Each is written test first and ends playable.
 
-1. **Core level (done).** Matching, drawing, winning, failing, three layouts, phone and desktop.
+1. **Core level (done).** Matching, drawing, winning, failing, undo, three layouts, phone and desktop.
 2. **Streaks and boosters (done).** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.

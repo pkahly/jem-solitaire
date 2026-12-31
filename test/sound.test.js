@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
-import { canPlay, draw, hasMatch, isOpen } from '../src/game.js';
+import { canPlay, hasMatch, isOpen } from '../src/game.js';
 import { solve } from '../src/solver.js';
 import { cardAt, move, open, openHome, seedLostByDrawing } from './browser.js';
 import { EFFECTS, MUSIC } from '../src/sound.js';
@@ -61,7 +61,8 @@ describe('sound', { concurrency: 4 }, () => {
     await page.waitForFunction(() => window.played.length > 0);
     await page.click('#stock');
     await waitForSound(page, 'draw');
-    draw(game);
+    await page.click('#undo');
+    await waitForSound(page, 'undo');
     while (!hasMatch(game)) await move(page, game, null);
     await move(page, game, game.board.findIndex((_, i) => canPlay(game, i)));
     await waitForSound(page, 'play');

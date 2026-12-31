@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDeck, seededRng } from '../src/deck.js';
-import { payout, restockCost, START_COINS, streakCoins, wildCost } from '../src/economy.js';
-import { canPlay, createGame, draw, isItem, isLost, isOpen, isStuck, isWon, matches, nextReward, play, playWild, restock } from '../src/game.js';
+import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
+import { canPlay, canUndo, createGame, draw, isItem, isLost, isOpen, isStuck, isWon, matches, nextReward, play, playWild, restock, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 
 /** Two cards side by side, over a third. */
@@ -11,6 +11,7 @@ const LEVEL = { stock: 2, streak: { length: 9, rewards: ['coins'] }, cards: [{ x
 /** A game with chosen cards: the board, the current card, then the draw pile in the order drawn. */
 const gameWith = (board, current, stock, { spare = [], coins, multiplier, ...level } = {}) =>
   createGame({ level: { ...LEVEL, ...level }, deck: [...board, current, ...stock, ...spare], coins, multiplier });
+const snapshot = ({ past, undos, ...state }) => structuredClone(state);
 
 test('cards match one rank apart in any suit, and aces match kings', () => {
   for (const pair of [['5H', '6H'], ['6S', '5D'], ['AS', '2C'], ['KD', 'AH'], ['AC', 'KS'], ['TC', 'JC']]) {
@@ -101,6 +102,30 @@ test('nothing can be drawn after winning', () => {
   const game = gameWith(['7H', '5D', '6D'], '4C', ['2H', '4H']);
   for (const index of [1, 2, 0]) play(game, index);
   assert.ok(!draw(game));
+});
+
+test('undo steps back through plays and draws, and costs coins after the first', () => {
+  const game = gameWith(['7H', '4S', '9D'], '5C', ['2H', '3H']);
+  const deal = snapshot(game);
+  assert.ok(!canUndo(game));
+  play(game, 1);
+  const played = snapshot(game);
+  draw(game);
+  assert.ok(undo(game));
+  assert.deepEqual(snapshot(game), played);
+  assert.ok(undo(game));
+  assert.deepEqual(snapshot(game), { ...deal, coins: START_COINS - undoCost(1) });
+  assert.ok(!undo(game));
+});
+
+test('an undo that cannot be paid for does nothing', () => {
+  const game = gameWith(['7H', '4S', '9D'], '5C', ['2H', '3H'], { coins: 0 });
+  draw(game);
+  draw(game);
+  assert.ok(undo(game));
+  assert.ok(!canUndo(game));
+  assert.ok(!undo(game));
+  assert.equal(game.current, '2H');
 });
 
 /** Five cards side by side that can be played from left to right. */
@@ -213,6 +238,18 @@ test('winning pays for the level and the cards left', () => {
   assert.equal(game.coins, START_COINS + payout(2, 1).total);
 });
 
+test('undo takes back rewards and refunds purchases', () => {
+  const game = rowWith({ streak: { length: 1, rewards: ['card'] } });
+  const deal = snapshot(game);
+  play(game, 0);
+  assert.equal(game.stock.length, 3);
+  undo(game);
+  assert.deepEqual(snapshot(game), deal);
+  playWild(game);
+  undo(game);
+  assert.equal(game.coins, START_COINS - undoCost(1));
+});
+
 test('there are spare cards for every reward and several restocks', () => {
   for (const level of LEVELS) assert.ok(createGame({ level, rng: seededRng(1) }).spare.length >= 80);
 });
@@ -232,6 +269,12 @@ test('streaks in practice earn no coins', () => {
   assert.equal(game.stock.length, 4);
 });
 
+test('a win cannot be taken back', () => {
+  const game = gameWith(['7H', '5D', '6D'], '4C', ['2H', '4H']);
+  for (const index of [1, 2, 0]) play(game, index);
+  assert.ok(!canUndo(game));
+});
+
 const RUNNERS = [{ x: 0, y: 0, runner: 1 }, { x: 2, y: 0, runner: -1 }, { x: 4, y: 0 }, { x: 6, y: 0 }];
 
 test('runners go up or down one rank with every move, past the ace', () => {
@@ -244,11 +287,14 @@ test('runners go up or down one rank with every move, past the ace', () => {
   assert.deepEqual(game.board, ['2H', 'QS', null, '9C']);
 });
 
-test('a runner is played with the rank it shows', () => {
+test('a runner is played with the rank it shows, and undo returns its rank', () => {
   const game = gameWith(['4H', '2S', '6D', '9C'], '5C', [], { cards: RUNNERS });
   play(game, 2);
   assert.ok(play(game, 0));
   assert.equal(game.current, '5H');
+  undo(game);
+  undo(game);
+  assert.deepEqual(game.board, ['4H', '2S', '6D', '9C']);
 });
 
 test('a lock opens with the last key', () => {

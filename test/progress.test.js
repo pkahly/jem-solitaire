@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, SCENE_COINS, START_COINS } from '../src/economy.js';
-import { draw, isWon, play } from '../src/game.js';
+import { draw, isWon, play, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import {
   buySticker, canClaimGift, canDoTask, canEnter, claimGift, openPack, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, newProgress, nextScene, record, save,
@@ -193,15 +193,27 @@ test('a saved game must have the special cards of its layout', () => {
   assert.equal(load(store).game, null);
 });
 
-test('a level saved with moves to take back can be continued without them', () => {
+test('a level saved without moves to take back can be continued', () => {
   const progress = newProgress();
   enter(progress, 1, rng());
-  const { previous, ...game } = progress.game;
-  const store = memoryStore(JSON.stringify({ version: 1, ...progress, game: { ...game, undos: 1, past: [{ current: '5H' }] } }));
+  const { past, undos, ...game } = progress.game;
+  const store = memoryStore(JSON.stringify({ version: 1, ...progress, game }));
   assert.deepEqual(load(store), progress);
 });
 
-test('coins earned outside a level under way last', () => {
+test('moves saved without the card beneath the current one can be taken back', () => {
+  const progress = newProgress();
+  enter(progress, 1, rng());
+  draw(progress.game);
+  const { previous, past: [{ previous: _, ...state }], ...game } = progress.game;
+  const store = memoryStore(JSON.stringify({ version: 1, ...progress, game: { ...game, past: [state] } }));
+  const loaded = load(store).game;
+  assert.ok(undo(loaded));
+  assert.equal(loaded.previous, null);
+  assert.equal(loaded.current, state.current);
+});
+
+test('coins earned outside a level under way last, even after an undo', () => {
   const progress = { ...newProgress(), stars: 30 };
   enter(progress, 1, rng());
   draw(progress.game);
@@ -209,7 +221,7 @@ test('coins earned outside a level under way last', () => {
   const before = progress.coins;
   for (const i of SCENES[0].tasks.keys()) doTask(progress, i);
   assert.equal(progress.coins, before + SCENE_COINS);
-  draw(progress.game);
+  undo(progress.game);
   record(progress);
   assert.equal(progress.coins, before + SCENE_COINS);
 });

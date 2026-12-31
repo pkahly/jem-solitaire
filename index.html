@@ -4,34 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1d4b7a">
-  <meta name="assets-version" content="0d8fdcf464">
+  <meta name="assets-version" content="7732e57aa6">
   <title>Jem Solitaire</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=263a1a1f79">
+  <link rel="stylesheet" href="style.css?v=320b7c937e">
   <script type="importmap">
     { "imports": {
-      "./offline.js": "./offline.js?v=263a1a1f79",
-      "./src/assets.js": "./src/assets.js?v=263a1a1f79",
-      "./src/deck.js": "./src/deck.js?v=263a1a1f79",
-      "./src/economy.js": "./src/economy.js?v=263a1a1f79",
-      "./src/game.js": "./src/game.js?v=263a1a1f79",
-      "./src/gifts.js": "./src/gifts.js?v=263a1a1f79",
-      "./src/levels.js": "./src/levels.js?v=263a1a1f79",
-      "./src/page.js": "./src/page.js?v=263a1a1f79",
-      "./src/progress.js": "./src/progress.js?v=263a1a1f79",
-      "./src/rewards.js": "./src/rewards.js?v=263a1a1f79",
-      "./src/scenes.js": "./src/scenes.js?v=263a1a1f79",
-      "./src/solver.js": "./src/solver.js?v=263a1a1f79",
-      "./src/sound.js": "./src/sound.js?v=263a1a1f79",
-      "./src/stage.js": "./src/stage.js?v=263a1a1f79",
-      "./src/stickers.js": "./src/stickers.js?v=263a1a1f79",
-      "./src/store.js": "./src/store.js?v=263a1a1f79",
-      "./src/table.js": "./src/table.js?v=263a1a1f79"
+      "./offline.js": "./offline.js?v=320b7c937e",
+      "./src/assets.js": "./src/assets.js?v=320b7c937e",
+      "./src/deck.js": "./src/deck.js?v=320b7c937e",
+      "./src/economy.js": "./src/economy.js?v=320b7c937e",
+      "./src/game.js": "./src/game.js?v=320b7c937e",
+      "./src/gifts.js": "./src/gifts.js?v=320b7c937e",
+      "./src/levels.js": "./src/levels.js?v=320b7c937e",
+      "./src/page.js": "./src/page.js?v=320b7c937e",
+      "./src/progress.js": "./src/progress.js?v=320b7c937e",
+      "./src/rewards.js": "./src/rewards.js?v=320b7c937e",
+      "./src/scenes.js": "./src/scenes.js?v=320b7c937e",
+      "./src/solver.js": "./src/solver.js?v=320b7c937e",
+      "./src/sound.js": "./src/sound.js?v=320b7c937e",
+      "./src/stage.js": "./src/stage.js?v=320b7c937e",
+      "./src/stickers.js": "./src/stickers.js?v=320b7c937e",
+      "./src/store.js": "./src/store.js?v=320b7c937e",
+      "./src/table.js": "./src/table.js?v=320b7c937e"
     } }
   </script>
-  <script type="module" src="src/ui.js?v=263a1a1f79"></script>
+  <script type="module" src="src/ui.js?v=320b7c937e"></script>
 </head>
 <body>
   <div id="scene" class="view" aria-hidden="true"></div>
@@ -84,6 +84,7 @@
           <span id="current" class="card" role="img"></span>
         </div>
         <button id="wild" type="button" class="card wild"><span id="wild-badge" class="badge"></span></button>
+        <button id="undo" type="button">Undo<span id="undo-cost" class="coins"></span></button>
       </div>
     </footer>
   </section>
@@ -170,6 +171,7 @@
       <button id="finish" type="button">Continue</button>
       <button id="restock" type="button">5 more cards<span id="restock-cost" class="coins"></span></button>
       <button id="buy-wild" type="button"><span id="buy-wild-action"></span><span id="buy-wild-cost" class="coins"></span></button>
+      <button id="take-back" type="button">Undo<span id="take-back-cost" class="coins"></span></button>
       <button id="give-up" type="button">Give up</button>
       <button id="keep-playing" type="button">Keep playing</button>
     </form>
@@ -196,6 +198,7 @@
       <li>Cards left in the draw pile when you win pay extra coins.</li>
       <li>Entering a level costs coins. Winning it earns a star to restore the woodland with.</li>
       <li>Each win also earns a sticker pack. Duplicates become tokens, which buy stickers you are missing.</li>
+      <li>The first undo in a level is free.</li>
     </ul>
     <p>Every deal can be won without buying anything.</p>
     <h3>Credits</h3>

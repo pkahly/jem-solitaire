@@ -5,7 +5,7 @@
  * under way, or null.
  */
 import { entryCost, SCENE_COINS, START_COINS } from './economy.js';
-import { isItem, isWon, itemOf } from './game.js';
+import { addCoins, isItem, isWon, itemOf } from './game.js';
 import { GIFTS } from './gifts.js';
 import { coveredBy, LEVELS } from './levels.js';
 import { SCENES } from './scenes.js';
@@ -23,7 +23,7 @@ export const newProgress = () => ({
 /** Adds coins from outside the level, whose game counts them too. */
 function earn(progress, coins) {
   progress.coins += coins;
-  if (progress.game) progress.game.coins += coins;
+  if (progress.game) addCoins(progress.game, coins);
 }
 
 export const layoutOf = (level) => LEVELS[level % LEVELS.length];
@@ -128,8 +128,9 @@ export function save({ game, ...progress }, store = browserStore()) {
 
 /** Restores a saved game, or returns null if its cards do not fit the layout. */
 function restore(game, level) {
-  // Older saves have moves to take back, and not the previous card.
-  const { past, undos, ...saved } = { previous: null, ...game };
+  // Older saves lack the moves to take back, or the previous card.
+  const saved = { previous: null, undos: 0, ...game };
+  saved.past = (saved.past ?? []).map((state) => ({ previous: null, ...state }));
   const fits = saved.board?.length === level.cards.length
     && saved.board.every((card, i) => card === null || (isItem(card) ? card : undefined) === itemOf(level.cards[i]));
   return fits ? { ...saved, level, covers: coveredBy(level.cards) } : null;

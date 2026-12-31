@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, wildCost } from '../src/economy.js';
+import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
+
+test('the first undo is free', () => {
+  assert.equal(undoCost(0), 0);
+  assert.ok(undoCost(1) > 0);
+  assert.equal(undoCost(5), undoCost(1));
+});
 
 test('wild cards and restocks cost more each time', () => {
   for (const cost of [wildCost, restockCost]) {

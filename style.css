@@ -79,10 +79,10 @@ button:focus-visible { outline: 3px solid #fcd34d; outline-offset: 2px; }
   width: 1.3em;
   height: 1.3em;
   margin-right: .25em;
-  background: url("assets/icons/coin.svg?v=0d8fdcf464") center / contain no-repeat;
+  background: url("assets/icons/coin.svg?v=7732e57aa6") center / contain no-repeat;
   content: "";
 }
-#home .stars::before, dialog .stars::before { background-image: url("assets/icons/star.svg?v=0d8fdcf464"); }
+#home .stars::before, dialog .stars::before { background-image: url("assets/icons/star.svg?v=7732e57aa6"); }
 button > .coins { margin-left: .5em; }
 
 /* Slots for the cards of a streak, then what completing it earns. */
@@ -102,9 +102,9 @@ button > .coins { margin-left: .5em; }
 
 /* Pictures of rewards, in the meter and on their way to where they go. */
 .icon { display: inline-block; width: 1.6em; height: 1.6em; background: center / contain no-repeat; }
-.icon.coins-icon { background-image: url("assets/icons/coin.svg?v=0d8fdcf464"); }
-.icon.wild-icon { background-image: url("assets/icons/ruby.svg?v=0d8fdcf464"); }
-.icon.card-icon { background-image: url("assets/cards/back.svg?v=0d8fdcf464"); }
+.icon.coins-icon { background-image: url("assets/icons/coin.svg?v=7732e57aa6"); }
+.icon.wild-icon { background-image: url("assets/icons/ruby.svg?v=7732e57aa6"); }
+.icon.card-icon { background-image: url("assets/cards/back.svg?v=7732e57aa6"); }
 .flying { position: fixed; z-index: 5; pointer-events: none; }
 
 #table { container-type: size; display: grid; place-content: center; margin: 10px 8px; }
@@ -139,12 +139,12 @@ button > .coins { margin-left: .5em; }
 .card:is(.wild, .bonus, .key, .jar)::before {
   position: absolute;
   inset: 12% 12% 30%;
-  background: url("assets/icons/ruby.svg?v=0d8fdcf464") center / contain no-repeat;
+  background: url("assets/icons/ruby.svg?v=7732e57aa6") center / contain no-repeat;
   content: "";
 }
-.card.bonus::before { background-image: url("assets/icons/sapphire.svg?v=0d8fdcf464"); }
-.card.key::before { inset: 6% 12% auto; height: 26%; background-image: url("assets/specials/key.webp?v=0d8fdcf464"); }
-.card.jar::before { inset: 5% 12% auto; height: 60%; background-image: url("assets/specials/jar.webp?v=0d8fdcf464"); }
+.card.bonus::before { background-image: url("assets/icons/sapphire.svg?v=7732e57aa6"); }
+.card.key::before { inset: 6% 12% auto; height: 26%; background-image: url("assets/specials/key.webp?v=7732e57aa6"); }
+.card.jar::before { inset: 5% 12% auto; height: 60%; background-image: url("assets/specials/jar.webp?v=7732e57aa6"); }
 .card.bonus::after {
   position: absolute;
   inset: auto 0 6%;
@@ -159,7 +159,7 @@ button > .coins { margin-left: .5em; }
 #board .locked::before {
   position: absolute;
   inset: 22% 20%;
-  background: url("assets/specials/lock.webp?v=0d8fdcf464") center / contain no-repeat;
+  background: url("assets/specials/lock.webp?v=7732e57aa6") center / contain no-repeat;
   content: "";
 }
 /* The way a runner goes. */
@@ -187,12 +187,12 @@ button > .coins { margin-left: .5em; }
   top: calc(var(--unit) * (var(--y) - .15));
   width: calc(var(--unit) * (var(--width) + .3));
   height: calc(var(--unit) * (var(--height) + .3));
-  background: url("assets/specials/thicket.webp?v=0d8fdcf464") center / 100% 100% no-repeat;
+  background: url("assets/specials/thicket.webp?v=7732e57aa6") center / 100% 100% no-repeat;
   filter: drop-shadow(0 2px 6px #0009);
   pointer-events: none;
 }
 #thicket .badge { inset: 45% 0 auto; display: flex; align-items: center; justify-content: center; padding: .2em .7em; font-size: 1.1em; }
-#thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp?v=0d8fdcf464") center / contain no-repeat; content: ""; }
+#thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp?v=7732e57aa6") center / contain no-repeat; content: ""; }
 
 footer { padding: 6px 12px 12px; background: #0b2239a6; }
 #status { min-height: 1.3em; margin-bottom: 6px; text-align: center; }
@@ -204,6 +204,8 @@ footer { padding: 6px 12px 12px; background: #0b2239a6; }
 #stock, #wild { position: relative; }
 #stock.empty { background-image: none !important; box-shadow: inset 0 0 0 2px #ffffff66; }
 #wild:disabled { opacity: .5; }
+#undo { display: grid; place-content: center; justify-items: center; min-width: 4em; }
+#hand #undo > .coins { margin: 0; font-size: .85em; }
 .badge {
   position: absolute;
   inset: auto 0 6%;
@@ -297,8 +299,8 @@ dialog h3 { margin: 14px 0 4px; font-size: 1.05rem; }
 .gift-day.claimed { opacity: .45; }
 .gift-day.next { border-color: #b45309; background: #fef3c7; }
 :is(.packs, .tokens) { display: inline-flex; align-items: center; font-weight: 600; }
-:is(.packs, .tokens)::before { width: 1.2em; height: 1.2em; margin-right: .25em; background: url("assets/stickers/pack.webp?v=0d8fdcf464") center / contain no-repeat; content: ""; }
-.tokens::before { background-image: url("assets/icons/sapphire.svg?v=0d8fdcf464"); }
+:is(.packs, .tokens)::before { width: 1.2em; height: 1.2em; margin-right: .25em; background: url("assets/stickers/pack.webp?v=7732e57aa6") center / contain no-repeat; content: ""; }
+.tokens::before { background-image: url("assets/icons/sapphire.svg?v=7732e57aa6"); }
 
 #set-tabs { display: grid; grid-template-columns: repeat(4, 1fr); }
 #set-tabs button { justify-content: center; padding: 2px; font-size: .75rem; line-height: 1.2; white-space: pre-line; }

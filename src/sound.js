@@ -6,7 +6,7 @@ import { assetUrl } from './assets.js';
 import { browserStore } from './store.js';
 
 export const EFFECTS = [
-  'coins', 'collect', 'deal', 'draw', 'lose', 'play', 'restore', 'reward', 'tap', 'thicket', 'unlock', 'wild', 'win', 'wrong',
+  'coins', 'collect', 'deal', 'draw', 'lose', 'play', 'restore', 'reward', 'tap', 'thicket', 'undo', 'unlock', 'wild', 'win', 'wrong',
 ];
 /** The track of each screen. */
 export const MUSIC = { home: 'music-home', level: 'music-level' };

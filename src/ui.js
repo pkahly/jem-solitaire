@@ -219,7 +219,7 @@ for (const kind of ['music', 'effects']) {
   });
 }
 document.addEventListener('click', ({ target }) => {
-  if (target.closest('button:not(.card)')) playEffect('tap');
+  if (target.closest('button:not(.card, #undo, #take-back)')) playEffect('tap');
 });
 for (const id of ['rules-button', 'home-rules']) $(id).addEventListener('click', () => $('rules').showModal());
 
