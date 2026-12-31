@@ -68,6 +68,19 @@ describe('special cards', { concurrency: 4 }, () => {
     assert.equal(await page.innerText('#thicket .badge'), '1');
   });
 
+  test('the thicket is back at once when the last jar is taken back', async (t) => {
+    const { page, game, errors } = await open(t, { level: levelWith('thicket'), reducedMotion: 'no-preference' });
+    const jars = () => game.board.filter((c) => c === 'jar').length;
+    await playUntil(page, game, () => jars() === 0);
+    // The old one is still fading, and looks as before.
+    assert.notEqual(await page.locator('#board .thicket').evaluate((e) => getComputedStyle(e).backgroundImage), 'none');
+    await page.evaluate(() => document.getElementById('undo').click());
+    await page.waitForFunction(() => document.querySelectorAll('#board .thicket').length === 1);
+    await page.waitForFunction(() => document.getAnimations().length === 0);
+    assert.equal(await page.innerText('#thicket .badge'), '1');
+    assert.deepEqual(errors, []);
+  });
+
   test('flowers count down, wilt, and pay when cleared in time', async (t) => {
     const { page, game, errors } = await open(t, { level: levelWith('flower') });
     const first = game.flowers.findIndex((left, i) => left > 0 && isOpen(game, i));

@@ -118,6 +118,15 @@ export function buySticker(progress, sticker) {
   return receive(progress, sticker);
 }
 
+/** Returns the save as it is stored, or null. */
+export function readSave(store = browserStore()) {
+  try {
+    return store?.getItem(KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Saves what is possible: a full or blocked store only loses progress when the page closes. */
 export function save({ game, ...progress }, store = browserStore()) {
   const { level, covers, ...saved } = game ?? {};
@@ -131,8 +140,11 @@ function restore(game, level) {
   // Older saves lack some of these. Their layouts have no flowers, magpie or mirrors.
   const saved = { previous: null, undos: 0, flowers: level.cards.map(() => 0), magpie: null, mirror: game?.current, ...game };
   saved.past = (saved.past ?? []).map((state) => ({ previous: null, ...state }));
-  const fits = saved.board?.length === level.cards.length
-    && saved.board.every((card, i) => card === null || (isItem(card) || card === MIRROR ? card : undefined) === itemOf(level.cards[i]));
+  // The special cards of the deal tell layouts apart. Without past moves, some cards may be gone.
+  const isComplete = Boolean(game?.past);
+  const deal = saved.past[0]?.board ?? saved.board;
+  const fits = [deal, saved.board].every((board) => board?.length === level.cards.length)
+    && deal.every((card, i) => (card === null && !isComplete) || (isItem(card) || card === MIRROR ? card : undefined) === itemOf(level.cards[i]));
   return fits ? { ...saved, level, covers: coveredBy(level.cards) } : null;
 }
 
@@ -152,7 +164,7 @@ const isCollection = (stickers) => new Set(stickers).size === stickers.length
  */
 export function load(store = browserStore()) {
   try {
-    const { version, game, ...saved } = JSON.parse(store.getItem(KEY));
+    const { version, game, ...saved } = JSON.parse(readSave(store));
     const progress = { ...newProgress(), packs: saved.level, ...saved };
     const { level, stars, coins, scene, done, gift, packs, tokens, stickers } = progress;
     if (version !== VERSION || ![saved.level, saved.stars, saved.coins, packs, tokens, gift.day].every(isCount)

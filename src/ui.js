@@ -4,7 +4,7 @@ import { seededRng } from './deck.js';
 import { entryCost, SCENE_COINS } from './economy.js';
 import { $, makeButton, showCost, showTabs } from './page.js';
 import {
-  canDoTask, canEnter, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, nextScene, record, save,
+  canDoTask, canEnter, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, nextScene, readSave, record, save,
 } from './progress.js';
 import { initRewards, renderRewards } from './rewards.js';
 import { ALBUMS, SCENES } from './scenes.js';
@@ -16,7 +16,22 @@ const params = new URLSearchParams(location.search);
 const rng = params.has('seed') ? seededRng(Number(params.get('seed'))) : Math.random;
 
 const progress = load();
+/** The save that `progress` comes from. */
+let known = readSave();
 const stakes = [...document.querySelectorAll('[data-multiplier]')];
+
+/** Whether another tab has saved progress that this one does not have. */
+const isStale = () => readSave() !== known;
+
+/** Saves, or takes over what another tab has saved instead of overwriting it. */
+function saveProgress() {
+  if (isStale()) {
+    location.reload();
+    return;
+  }
+  save(progress);
+  known = readSave();
+}
 
 /** What to know about the special cards of a level. */
 const TIPS = {
@@ -60,12 +75,12 @@ function showHome() {
   lookForUpdate();
 }
 
-/** Whether the player sees only the home screen, without a dialog. */
-const isHome = () => !$('home').hidden && !document.querySelector('dialog[open]');
+/** Whether the player sees only the home screen, without a dialog or a scene of the album. */
+const isHome = () => !$('home').hidden && !$('home').classList.contains('viewing') && !document.querySelector('dialog[open]');
 
 /** Looks for a new version of the game. It loads when that does not interrupt anything. */
 const lookForUpdate = keepUpdated({
-  canReload: () => isHome() && !$('home').classList.contains('viewing') && restoring === 0,
+  canReload: () => isHome() && restoring === 0,
 });
 
 function showLevel() {
@@ -73,7 +88,7 @@ function showLevel() {
   showScreen('level');
   openTable(progress.game, () => {
     record(progress);
-    save(progress);
+    saveProgress();
   });
 }
 
@@ -119,7 +134,7 @@ function showTasks() {
 async function restoreTask(task) {
   $('tasks').close();
   if (!doTask(progress, task)) return;
-  save(progress);
+  saveProgress();
   renderHome();
   playEffect('restore');
   restoring++;
@@ -189,7 +204,7 @@ for (const button of stakes) {
   button.addEventListener('click', () => {
     $('entry').close();
     if (!enter(progress, Number(button.dataset.multiplier), rng)) return;
-    save(progress);
+    saveProgress();
     playEffect('deal');
     showLevel();
   });
@@ -199,7 +214,7 @@ $('tasks-button').addEventListener('click', showTasks);
 $('next-scene').addEventListener('click', () => {
   $('scene-done').close();
   if (!nextScene(progress)) return;
-  save(progress);
+  saveProgress();
   renderHome();
   drawScene();
 });
@@ -209,7 +224,7 @@ $('leave').addEventListener('click', showHome);
 $('finish').addEventListener('click', showHome);
 $('give-up').addEventListener('click', () => {
   giveUp(progress);
-  save(progress);
+  saveProgress();
   showHome();
 });
 // Closing the win with Escape also leads on.
@@ -226,9 +241,15 @@ document.addEventListener('click', ({ target }) => {
 });
 for (const id of ['rules-button', 'home-rules']) $(id).addEventListener('click', () => $('rules').showModal());
 
+function takeOverSave() {
+  if (!document.hidden && isStale()) location.reload();
+}
+window.addEventListener('storage', takeOverSave);
+document.addEventListener('visibilitychange', takeOverSave);
+
 initSound();
 initRewards(progress, rng, () => {
-  save(progress);
+  saveProgress();
   renderHome();
 });
 for (const kind of ['music', 'effects']) showSwitch(kind);

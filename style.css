@@ -241,7 +241,7 @@ button > .coins { margin-left: .5em; }
 }
 #board .wilted::before { rotate: 50deg; filter: grayscale(.8) brightness(.7); opacity: .7; }
 
-#magpie {
+.magpie {
   position: absolute;
   left: calc(var(--unit) * (var(--x) - .05));
   top: calc(var(--unit) * (var(--y) + .4));
@@ -251,9 +251,9 @@ button > .coins { margin-left: .5em; }
   filter: drop-shadow(0 2px 3px #0009);
   pointer-events: none;
 }
-#magpie .badge { inset: auto auto 0 8%; min-width: 1.5em; font-size: calc(var(--unit) * .2); text-align: center; }
+.magpie .badge { inset: auto auto 0 8%; min-width: 1.5em; font-size: calc(var(--unit) * .2); text-align: center; }
 
-#thicket {
+.thicket {
   position: absolute;
   left: calc(var(--unit) * (var(--x) - .15));
   top: calc(var(--unit) * (var(--y) - .15));
@@ -263,8 +263,8 @@ button > .coins { margin-left: .5em; }
   filter: drop-shadow(0 2px 6px #0009);
   pointer-events: none;
 }
-#thicket .badge { inset: 45% 0 auto; display: flex; align-items: center; justify-content: center; padding: .2em .7em; font-size: 1.1em; }
-#thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp?v=93ba22fa11") center / contain no-repeat; content: ""; }
+.thicket .badge { inset: 45% 0 auto; display: flex; align-items: center; justify-content: center; padding: .2em .7em; font-size: 1.1em; }
+.thicket .badge::before { width: 1.2em; height: 1.5em; margin-right: .3em; background: url("assets/specials/jar.webp?v=93ba22fa11") center / contain no-repeat; content: ""; }
 
 footer { padding: 6px 12px 12px; background: #0b2239a6; }
 #status { min-height: 1.3em; margin-bottom: 6px; text-align: center; }

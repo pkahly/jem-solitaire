@@ -143,6 +143,7 @@ function renderThicket() {
     const { width, height } = sizeOf(covered);
     thicket = document.createElement('div');
     thicket.id = 'thicket';
+    thicket.className = 'thicket';
     thicket.setAttribute('role', 'img');
     for (const [name, value] of Object.entries({ x, y, width: width - x, height: height - y })) thicket.style.setProperty(`--${name}`, value);
     const count = document.createElement('span');
@@ -158,7 +159,6 @@ function renderThicket() {
 function renderMagpie() {
   let magpie = $('magpie');
   if (!game.magpie) {
-    magpie?.removeAttribute('id');
     if (magpie) fadeOut(magpie);
     return;
   }
@@ -167,6 +167,7 @@ function renderMagpie() {
   if (!magpie) {
     magpie = document.createElement('div');
     magpie.id = 'magpie';
+    magpie.className = 'magpie';
     magpie.setAttribute('role', 'img');
     const count = document.createElement('span');
     count.className = 'badge';

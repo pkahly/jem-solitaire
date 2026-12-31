@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cardName, seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, restockCost, SCENE_COINS, START_COINS, undoCost, wildCost } from '../src/economy.js';
 import { canPlay, draw, hasMatch, isOpen, isStuck, isWon, play, playWild, undo } from '../src/game.js';
+import { GIFTS } from '../src/gifts.js';
 import { LEVELS } from '../src/levels.js';
 import { ALBUMS, SCENES } from '../src/scenes.js';
 import { dealWinnable, solve } from '../src/solver.js';
@@ -310,6 +311,46 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await text(page, '#home-coins'), String(game.coins));
   });
 
+  /** Opens the game in a second tab of the same browser. */
+  async function openTab(page) {
+    const other = await page.context().newPage();
+    await other.goto(page.url());
+    await other.locator('#play').waitFor();
+    return other;
+  }
+
+  test('another tab takes over progress made in this one', async (t) => {
+    const { page } = await openHome(t);
+    const other = await openTab(page);
+    await page.click('#gift-button');
+    await page.click('#claim');
+    const total = String(START_COINS + GIFTS[0].coins);
+    await other.waitForFunction((coins) => document.getElementById('home-coins').textContent === coins, total);
+    await other.click('#play');
+    await other.click('[data-multiplier="1"]');
+    await other.locator('#board .card').first().waitFor();
+    // The first tab continues the level, with the gift.
+    await page.locator('#board .card').first().waitFor();
+    assert.equal(await coins(page), START_COINS + GIFTS[0].coins - entryCost(0, 1));
+  });
+
+  test('a tab that missed progress made in another does not overwrite it', async (t) => {
+    const { page } = await openHome(t);
+    const other = await openTab(page);
+    // Like a tab that was frozen, this one is not told.
+    await other.addInitScript(() => addEventListener('storage', (event) => event.stopImmediatePropagation()));
+    await other.reload();
+    await page.click('#gift-button');
+    await page.click('#claim');
+    await page.click('#gift .close');
+    const saved = () => page.evaluate(() => localStorage.getItem('jem-solitaire'));
+    const before = await saved();
+    await other.click('#play');
+    await other.click('[data-multiplier="1"]');
+    await other.waitForFunction((total) => document.getElementById('home-coins').textContent === total, String(START_COINS + GIFTS[0].coins));
+    assert.equal(await saved(), before);
+  });
+
   test('the game works when the browser stores nothing', async (t) => {
     const { page, errors } = await openHome(t);
     await page.addInitScript(() => {
@@ -367,6 +408,24 @@ describe('the page', { concurrency: 4 }, () => {
     assert.equal(await page.locator('#scene .faded').count(), 3);
     await page.click('#tasks-button');
     assert.equal(await text(page, '#tasks-title'), SCENES[1].name);
+    assert.deepEqual(errors, []);
+  });
+
+  test('finishing a scene does not interrupt viewing the album', async (t) => {
+    const last = TASKS.length - 1;
+    const { page, errors } = await openHome(t, { level: 10, done: [...TASKS.keys()].slice(0, last), reducedMotion: 'no-preference' });
+    await page.click('#tasks-button');
+    await page.evaluate((i) => {
+      document.querySelectorAll('#task-list button')[i].click();
+      document.getElementById('album-button').click();
+      document.querySelector('#album-list button').click();
+    }, last);
+    await page.waitForTimeout(1600);
+    assert.equal(await page.isVisible('#scene-done'), false);
+    await page.click('#view-back');
+    await page.click('#tasks-button');
+    await page.click('#next-scene');
+    assert.ok(await page.isVisible('#play'));
     assert.deepEqual(errors, []);
   });
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../src/deck.js';
 import { entryCost, payout, PRACTICE_COINS, SCENE_COINS, START_COINS } from '../src/economy.js';
-import { draw, isWon, play, undo } from '../src/game.js';
+import { draw, isWon, itemOf, play, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import {
   buySticker, canClaimGift, canDoTask, canEnter, claimGift, openPack, doTask, enter, giveUp, hasNextScene, isSceneDone, layoutOf, load, newProgress, nextScene, record, save,
@@ -191,6 +191,31 @@ test('a saved game must have the special cards of its layout', () => {
   progress.game.board = progress.game.board.map((card) => (card === 'key' ? '5H' : card));
   save(progress, store);
   assert.equal(load(store).game, null);
+});
+
+test('a level under way is not continued on another layout, however far it was played', () => {
+  const layoutAt = (name) => LEVELS.findIndex((level) => level.name === name);
+  // Both have 26 cards.
+  const [from, to] = ['The Magpie’s Garden', 'The Old Thicket'].map(layoutAt);
+  assert.equal(LEVELS[from].cards.length, LEVELS[to].cards.length);
+  const progress = { ...newProgress(), level: from, coins: 5000 };
+  enter(progress, 1, rng());
+  const { game } = progress;
+  for (const index of [undefined, ...solve(game)]) {
+    if (index === null) draw(game);
+    else if (index !== undefined) play(game, index);
+    if (isWon(game)) break;
+    const store = memoryStore();
+    save({ ...progress, level: to }, store);
+    assert.equal(load(store).game, null, `${game.past.length} moves`);
+    save(progress, store);
+    assert.ok(load(store).game, `${game.past.length} moves on its own layout`);
+  }
+});
+
+test('layouts differ in where their special cards start, which tells saved games apart', () => {
+  const starts = LEVELS.map(({ cards }) => JSON.stringify(cards.map((card) => itemOf(card) ?? null)));
+  assert.equal(new Set(starts).size, LEVELS.length);
 });
 
 test('a level saved without moves to take back, flowers, a magpie or mirrors can be continued', () => {

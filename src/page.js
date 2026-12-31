@@ -46,8 +46,9 @@ export const flip = (element) => animate(element, { rotate: ['y 90deg', 'y 0deg'
 export const shake = (element) => animate(element, { translate: ['0', '-6px', '6px', '-4px', '4px', '0'] }, 300);
 const bump = (element) => animate(element, { scale: [1, 1.25, 1] }, 300);
 
-/** Removes an element, letting it fade first. */
+/** Removes an element, letting it fade first. Its id is free for a new one at once. */
 export async function fadeOut(element) {
+  element.removeAttribute('id');
   await animate(element, { opacity: [1, 0], scale: [1, 1.15] }, REWARD_MS).finished;
   element.remove();
 }

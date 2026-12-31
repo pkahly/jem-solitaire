@@ -38,12 +38,13 @@ after(async () => {
 export async function openHome(t, {
   level = 1, stars = level - 1, coins = START_COINS, scene = 0, done = [], saved = {}, seed = 1, autoplay = false, viewport: [width, height] = SCREENS.phone, url, ...options
 } = {}) {
-  const page = await (autoplay ? autoplayBrowser : browser).newPage({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
-  t.after(() => page.close());
+  const context = await (autoplay ? autoplayBrowser : browser).newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...options });
+  t.after(() => context.close());
+  const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error));
   page.on('response', (response) => { if (response.status() >= 400) errors.push(response.url()); });
-  page.setDefaultTimeout(5000);
+  context.setDefaultTimeout(5000);
   // Records the sounds that start, by file name, in `window.played`.
   await page.addInitScript(() => {
     window.played = [];
