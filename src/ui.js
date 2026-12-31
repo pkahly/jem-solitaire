@@ -25,6 +25,7 @@ const TIPS = {
   thicket: 'Uncover every firefly jar to clear the thicket.',
   flower: 'Clear flowers before they wilt to earn coins.',
   magpie: 'The magpie blocks a card, then hops to the next open one.',
+  mirror: 'Mirrors copy the current card, a moment later. Be quick!',
 };
 
 /** How many tasks are being shown on the scene. */

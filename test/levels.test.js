@@ -24,18 +24,19 @@ test('a layout is as large as its cards reach', () => {
 
 test('special cards come one kind at a time, then together', () => {
   const uses = (mark) => LEVELS.flatMap(({ cards }, i) => (cards.some((card) => card[mark]) ? [i] : []));
-  const marks = ['runner', 'locked', 'thicket', 'flower', 'magpie'];
+  const marks = ['runner', 'locked', 'thicket', 'flower', 'magpie', 'mirror'];
   const firsts = marks.map((mark) => uses(mark)[0]);
   assert.ok(firsts[0] > 0);
   assert.deepEqual(firsts, [...new Set(firsts)].sort((a, b) => a - b));
   for (const mark of marks) assert.ok(uses(mark).length >= 2, mark);
   assert.ok(uses('runner').some((i) => uses('locked').includes(i) && uses('thicket').includes(i)));
   assert.ok(uses('flower').some((i) => uses('magpie').includes(i)));
+  assert.ok(uses('mirror').some((i) => uses('magpie').includes(i) && uses('flower').includes(i)));
 });
 
-test('there are 20 layouts with different names', () => {
-  assert.equal(LEVELS.length, 20);
-  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 20);
+test('there are 24 layouts with different names', () => {
+  assert.equal(LEVELS.length, 24);
+  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 24);
 });
 
 for (const { name, cards, stock, streak } of LEVELS) {

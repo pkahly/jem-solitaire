@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draw, isOpen, play } from '../src/game.js';
+import { canPlay, draw, faceOf, isOpen, MIRROR, play } from '../src/game.js';
 import { flowerCoins } from '../src/economy.js';
 import { LEVELS } from '../src/levels.js';
 import { solve } from '../src/solver.js';
@@ -21,7 +21,7 @@ async function playUntil(page, game, done) {
 
 describe('special cards', { concurrency: 4 }, () => {
   test('the level card explains the special cards of a level', async (t) => {
-    for (const [mark, words] of [['runner', /arrow/], ['locked', /key/], ['thicket', /jar/], ['flower', /wilt/], ['magpie', /magpie/i]]) {
+    for (const [mark, words] of [['runner', /arrow/], ['locked', /key/], ['thicket', /jar/], ['flower', /wilt/], ['magpie', /magpie/i], ['mirror', /mirror/i]]) {
       const { page } = await openHome(t, { level: levelWith(mark) });
       await page.click('#play');
       assert.match(await page.innerText('#entry-tips'), words);
@@ -118,5 +118,41 @@ describe('special cards', { concurrency: 4 }, () => {
     await playUntil(page, game, () => game.magpie === null);
     await page.locator('#magpie').waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
+  });
+
+  test('a mirror can be cleared at once, or copies the current card a moment later', async (t) => {
+    const { page, game, errors } = await open(t, { level: levelWith('mirror') });
+    const mirrors = game.board.flatMap((c, i) => (c === MIRROR ? [i] : []));
+    const ready = () => mirrors.find((i) => canPlay(game, i));
+    await playUntil(page, game, () => ready() !== undefined);
+    const mirror = ready();
+    const shows = (face) => page.waitForFunction(([selector, name]) =>
+      document.querySelector(selector).style.backgroundImage.includes(`/${name}.svg`), [card(mirror), face]);
+    await shows(faceOf(game, mirror));
+    assert.match(await page.getAttribute(card(mirror), 'aria-label'), /mirror/);
+    await shows(game.current);
+    await page.click(card(mirror));
+    assert.match(await page.innerText('#status'), /does not match/);
+    // Taking back the move and making it again gives another chance.
+    await page.click('#undo');
+    const { past } = game;
+    const cleared = past.at(-1).board.findIndex((c, i) => c !== null && game.board[i] === null);
+    await page.click(cleared === -1 ? '#stock' : card(cleared));
+    await page.click(card(mirror));
+    assert.equal(await page.isVisible(card(mirror)), false);
+    assert.deepEqual(errors, []);
+  });
+
+  test('special cards have their own background colors', async (t) => {
+    const colors = new Set();
+    for (const [mark, selector] of [['runner', '[data-runner]'], ['locked', '.locked'], ['flower', '[data-flower]'], ['mirror', '.mirror']]) {
+      const { page } = await open(t, { level: levelWith(mark) });
+      colors.add(await page.locator(`#board ${selector}`).first().evaluate((element) => {
+        element.dataset.shown = '7H';
+        return getComputedStyle(element).backgroundColor;
+      }));
+    }
+    assert.equal(colors.size, 4);
+    assert.ok(!colors.has('rgba(0, 0, 0, 0)'));
   });
 });

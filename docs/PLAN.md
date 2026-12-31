@@ -69,11 +69,11 @@ Streak rewards, booster prices, payouts, draw pile sizes, levels per scene, unlo
 | Streak meter | Same. Each level defines its length and rewards (coins, extra card, wild). |
 | Runner cards | Shift on every move |
 | Carriage | An obstacle removed by collecting 3 tokens |
-| Extra obstacles | Lock and key, common in the genre. A magpie that keeps the card under it from being played, and hops on every few moves. |
+| Extra obstacles | Lock and key, common in the genre. A magpie that keeps the card under it from being played, and hops on every few moves. Mirrors that copy the current card after 2.5 seconds, so only a quick player can clear them. |
 | Extra rewards | Flowers that pay coins if their card is cleared before they wilt |
-| Entry cost and multipliers | Same, tuned to be generous |
+| Entry cost and multipliers | Same. A win pays more than it costs to enter, but losses matter. |
 | Practice mode | Only for players who cannot pay. A win pays enough to enter a level, so nobody is ever stuck. |
-| Stars, scenes, albums | Same loop, original stories |
+| Stars, scenes, albums | Same loop, original stories. A scene costs 6 stars in the first four albums, then 10, 14, 17 and 20. |
 | Daily gift | Same, using the device's clock |
 | Purchases, ads, accounts | None. Coins are only earned. |
 | Stickers | A pack for each win. Duplicates become tokens, which buy missing stickers. |
@@ -147,7 +147,7 @@ Each is written test first and ends playable.
 2. **Streaks and boosters (done).** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
-5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), flowers, a magpie, 20 layouts, sound and music.
+5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), flowers, a magpie, mirrors, 24 layouts, sound and music.
 6. **Extras (done).** Daily gift, 96 stickers in 16 sets, eight albums with 40 scenes, installing to the home screen.
 
 ## 6. Decisions

@@ -193,10 +193,10 @@ test('a saved game must have the special cards of its layout', () => {
   assert.equal(load(store).game, null);
 });
 
-test('a level saved without moves to take back, flowers or a magpie can be continued', () => {
+test('a level saved without moves to take back, flowers, a magpie or mirrors can be continued', () => {
   const progress = newProgress();
   enter(progress, 1, rng());
-  const { past, undos, flowers, magpie, ...game } = progress.game;
+  const { past, undos, flowers, magpie, mirror, ...game } = progress.game;
   const store = memoryStore(JSON.stringify({ version: 1, ...progress, game }));
   assert.deepEqual(load(store), progress);
 });

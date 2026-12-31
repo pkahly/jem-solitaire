@@ -43,10 +43,12 @@ test('the multiplier scales the entry cost and the rewards', () => {
   }
 });
 
-test('entry costs grow, but stay below what a win pays', () => {
+test('entry costs grow, but stay below what practice or a win with a few cards left pays', () => {
   assert.ok(entryCost(10, 1) > entryCost(0, 1));
-  for (const level of [0, 10, 100, 1000]) assert.ok(entryCost(level, 1) <= payout(0, 1).total);
+  for (const level of [0, 10, 100, 1000]) assert.ok(entryCost(level, 1) <= Math.min(PRACTICE_COINS, payout(2, 1).total));
   assert.ok(START_COINS >= 4 * entryCost(0, 1), 'a new player can try every multiplier');
+  assert.equal(entryCost(0, 1), 150);
+  assert.equal(entryCost(1000, 1), 240);
 });
 
 test('a win in practice pays a fixed amount', () => {

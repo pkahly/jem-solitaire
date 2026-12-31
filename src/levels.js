@@ -6,6 +6,7 @@
  * - `key`: collected once it is open. `locked` cards wait for every key.
  * - `flower`: pays coins if it is cleared within this many moves of being open
  * - `magpie`: where the magpie starts, on an open card. It hops to another after this many moves, and the card under it cannot be played.
+ * - `mirror`: shows the current card, but changes a moment after it, so a quick player can play it
  * - `jar`: collected once it is open. `thicket` cards wait for every jar.
  *
  * A streak of `length` cards earns the next of its rewards: `coins`, `card` for the draw pile, or `wild`.
@@ -34,6 +35,7 @@ const DOWN = { runner: -1 };
 const KEY = { key: true };
 const LOCKED = { locked: true };
 const JAR = { jar: true };
+const MIRROR = { mirror: true };
 const flower = (moves) => ({ flower: moves });
 const magpie = (moves) => ({ magpie: moves });
 const markAll = (special, cards) => cards.map((card) => ({ ...card, ...special }));
@@ -242,6 +244,52 @@ export const LEVELS = [
     cards: mark({ 0: { bonus: 3 }, 3: flower(4), 9: magpie(3), 12: flower(4), 16: flower(4), 21: { bonus: 2 }, 25: flower(3) }, [
       ...[0, 2.4].flatMap((y) => [0, 4.5].flatMap((x) => nest(x, y))),
       ...column(2.75, 0.6, 6),
+    ]),
+  },
+  {
+    name: 'Mirror Pond',
+    stock: 14,
+    streak: { length: 4, rewards: ['coins', 'wild', 'card'] },
+    cards: mark({ 2: MIRROR, 5: { bonus: 3 }, 7: MIRROR, 17: MIRROR }, [
+      ...row(0, [1, 4]),
+      ...row(0.6, [0.5, 5]),
+      ...row(1.2, [0, 6]),
+      ...row(2.65, [0.5, 5]),
+      ...row(3.25, [1, 4]),
+    ]),
+  },
+  {
+    name: 'Hall of Mirrors',
+    stock: 18,
+    streak: { length: 5, rewards: ['card', 'coins', 'wild'] },
+    cards: mark({ 1: { bonus: 2 }, 3: MIRROR, 8: MIRROR, 14: DOWN, 18: MIRROR, 21: UP, 22: { bonus: 2 }, 23: MIRROR }, [
+      ...column(0, 0, 5),
+      ...column(1.1, 1.1, 5),
+      ...column(2.2, 0, 5),
+      ...column(3.3, 1.1, 5),
+      ...column(4.4, 0, 5),
+      ...column(5.5, 1.1, 5),
+    ]),
+  },
+  {
+    name: 'Frosted Windows',
+    stock: 13,
+    streak: { length: 4, rewards: ['wild', 'card', 'coins'] },
+    cards: mark({ 1: KEY, 6: MIRROR, 11: { bonus: 3 }, 13: LOCKED, 16: MIRROR, 20: LOCKED }, [
+      ...[0, 2.4].flatMap((y) => [0, 3.5].flatMap((x) => [...row(y, [x, 3]), ...row(y + 0.8, [x + 0.5, 2])])),
+      { x: 2.75, y: 1.6 },
+    ]),
+  },
+  {
+    name: 'The Enchanted Mirror',
+    stock: 17,
+    streak: { length: 4, rewards: ['card', 'wild', 'coins'] },
+    cards: mark({ 1: MIRROR, 4: { bonus: 3 }, 6: flower(4), 12: flower(3), 16: MIRROR, 20: flower(4), 22: magpie(3) }, [
+      ...row(0, [0, 2], [2.5, 1], [4, 2]),
+      ...row(0.6, [0.5, 1], [2, 2], [4.5, 1]),
+      ...row(1.2, [0, 2], [2.5, 1], [4, 2]),
+      ...row(2.7, [0.5, 5]),
+      ...row(3.3, [0, 6]),
     ]),
   },
 ];

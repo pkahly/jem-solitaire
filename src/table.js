@@ -3,8 +3,8 @@ import { assetUrl } from './assets.js';
 import { cardName, makeDeck } from './deck.js';
 import { flowerCoins, payout, restockCost, streakCoins, undoCost, wildCost } from './economy.js';
 import {
-  bonusSize, canPlay, canPlayWild, canRestock, canUndo, draw, isItem, isLost, isOpen, isStuck, isWon, nextReward,
-  play, playWild, restock, undo, WILD,
+  bonusSize, canPlay, canPlayWild, canRestock, canUndo, draw, faceOf, isItem, isLost, isOpen, isStuck, isWon, MIRROR, nextReward,
+  play, playWild, reflect, restock, undo, WILD,
 } from './game.js';
 import { sizeOf } from './levels.js';
 import { $, fadeOut, flip, flyFrom, send, shake, showCost } from './page.js';
@@ -21,6 +21,9 @@ const REWARDS = {
   wild: { text: () => '', name: () => 'a wild card', target: 'wild' },
 };
 
+/** How long mirrors take to catch up with the current card, in ms. */
+const MIRROR_MS = 2500;
+
 /** The game shown, or null. */
 let game = null;
 /** Called after every move. */
@@ -29,6 +32,8 @@ let onChange;
 let cards = [];
 /** How many changes were made to games on this page. */
 let moves = 0;
+/** The timer for the mirrors to catch up. */
+let reflection;
 
 /** Shows a card, its back (`back`), or nothing (undefined). */
 function paint(element, face) {
@@ -95,9 +100,10 @@ function describe(index, open, locked) {
   const { runner } = game.level.cards[index];
   if (isItem(card) && !bonusSize(card)) return card === 'key' ? 'covered key' : 'covered firefly jar';
   if (locked) return 'locked card';
-  if (game.magpie?.at === index) return `${cardName(card)}, under the magpie`;
+  if (game.magpie?.at === index) return `${cardName(faceOf(game, index))}, under the magpie`;
   const direction = runner ? `, goes ${runner > 0 ? 'up' : 'down'}` : '';
-  return (open ? cardName(card) : 'face-down card') + direction + describeFlower(index);
+  const name = card === MIRROR ? `${open ? cardName(faceOf(game, index)) : 'face-down'}, mirror card` : open ? cardName(card) : 'face-down card';
+  return name + direction + describeFlower(index);
 }
 
 function renderBoard() {
@@ -106,13 +112,14 @@ function renderBoard() {
     const open = isOpen(game, index);
     const locked = Boolean(game.level.cards[index].locked) && countLeft('key') > 0;
     const before = button.dataset.shown;
-    const shown = open || card === 'key' || card === 'jar' ? card : 'back';
+    const shown = open || card === 'key' || card === 'jar' ? faceOf(game, index) : 'back';
     button.hidden = card === null;
     button.disabled = !open;
     if (card === null) return;
     paint(button, shown);
     button.dataset.shown = shown;
     button.classList.toggle('locked', locked);
+    button.classList.toggle('mirror', card === MIRROR);
     if (hasFlower(index)) {
       button.dataset.flower = game.flowers[index] || '';
       button.classList.toggle('wilted', game.flowers[index] === 0);
@@ -170,7 +177,7 @@ function renderMagpie() {
   magpie.style.setProperty('--x', x);
   magpie.style.setProperty('--y', y);
   magpie.firstElementChild.textContent = left;
-  magpie.setAttribute('aria-label', `Magpie on the ${cardName(game.board[at])}. It hops in ${countMoves(left)}`);
+  magpie.setAttribute('aria-label', `Magpie on the ${cardName(faceOf(game, at))}. It hops in ${countMoves(left)}`);
   if (from && magpie.dataset.at !== String(at)) flyFrom(magpie, from);
   magpie.dataset.at = at;
 }
@@ -263,6 +270,30 @@ function playItemEffect(item) {
   else playEffect('collect');
 }
 
+/**
+ * Lets open mirrors catch up after a while. A mirror that is not open needs no time: the next move changes it
+ * anyway. The time starts over while a dialog or another page is in front.
+ */
+function startReflection() {
+  clearTimeout(reflection);
+  const late = cards.filter((_, i) => game.board[i] === MIRROR && isOpen(game, i));
+  if (late.length === 0 || game.current === WILD || game.mirror === game.current) return;
+  for (const card of late) {
+    card.getAnimations({ subtree: true }).forEach((animation) => animation.id === 'time' && animation.cancel());
+    card.animate({ '--time': [1, 0] }, { duration: MIRROR_MS, id: 'time' });
+  }
+  reflection = setTimeout(() => {
+    if (document.hidden || document.querySelector('dialog[open]')) {
+      startReflection();
+      return;
+    }
+    if (!reflect(game)) return;
+    onChange();
+    render();
+    if (isStuck(game)) showResult();
+  }, MIRROR_MS);
+}
+
 /** Makes a move whose card comes from the place `from`, and shows what it earned. */
 async function move(change, from, effect) {
   const before = { ...game };
@@ -275,6 +306,7 @@ async function move(change, from, effect) {
   const bloom = before.board.findIndex((card, i) => before.flowers[i] > 0 && card !== null && game.board[i] === null);
   const bloomPlace = cards[bloom]?.getBoundingClientRect();
   render();
+  startReflection();
   if (bloomPlace) {
     sendReward('coins', bloomPlace, [rewardContent('coins')[0], `+${flowerCoins(game.multiplier)}`]);
     playEffect('coins');
@@ -302,7 +334,7 @@ function tapCard(index) {
     shake(button);
     playEffect('wrong');
     $('status').textContent = game.magpie?.at === index ? 'The magpie is sitting on that card.'
-      : `The ${cardName(game.board[index])} does not match.`;
+      : `The ${cardName(faceOf(game, index))} does not match.`;
     return;
   }
   const focused = document.activeElement === button;
@@ -338,10 +370,12 @@ export function openTable(shown, changed) {
   $('stake').textContent = game.multiplier === 0 ? 'Practice' : `×${game.multiplier}`;
   $('stake').hidden = game.multiplier === 1;
   render();
+  startReflection();
   if (isStuck(game)) showResult();
 }
 
 export function closeTable() {
+  clearTimeout(reflection);
   $('result').close();
   game = null;
 }
@@ -353,6 +387,7 @@ function closeAnd(change) {
   moves++;
   onChange();
   render();
+  startReflection();
 }
 
 const tapWild = () => move(() => playWild(game), $('wild').getBoundingClientRect(), 'wild');

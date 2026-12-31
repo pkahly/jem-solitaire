@@ -5,14 +5,15 @@ import { ALBUMS, LAYERS, SCENES } from '../src/scenes.js';
 
 const asset = (path) => existsSync(new URL(`../assets/${path}`, import.meta.url));
 
-test('each album has five scenes, which 30 levels pay for', () => {
+test('each album has five scenes, which cost more stars in the later albums', () => {
   assert.equal(ALBUMS.length, 8);
   assert.deepEqual(ALBUMS.flatMap(({ scenes }) => scenes), SCENES);
   assert.equal(new Set(SCENES.map(({ id }) => id)).size, 40);
+  const costs = SCENES.map(({ tasks }) => tasks.reduce((sum, { cost }) => sum + cost, 0));
+  assert.deepEqual(costs, [6, 6, 6, 6, 10, 14, 17, 20].flatMap((cost) => Array(5).fill(cost)));
   for (const { name, scenes } of ALBUMS) {
     assert.ok(name);
     assert.equal(scenes.length, 5);
-    assert.equal(scenes.flatMap(({ tasks }) => tasks).reduce((sum, { cost }) => sum + cost, 0), 30);
   }
 });
 

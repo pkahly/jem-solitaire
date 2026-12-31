@@ -5,7 +5,7 @@
  * under way, or null.
  */
 import { entryCost, SCENE_COINS, START_COINS } from './economy.js';
-import { addCoins, isItem, isWon, itemOf } from './game.js';
+import { addCoins, isItem, isWon, itemOf, MIRROR } from './game.js';
 import { GIFTS } from './gifts.js';
 import { coveredBy, LEVELS } from './levels.js';
 import { SCENES } from './scenes.js';
@@ -128,11 +128,11 @@ export function save({ game, ...progress }, store = browserStore()) {
 
 /** Restores a saved game, or returns null if its cards do not fit the layout. */
 function restore(game, level) {
-  // Older saves lack some of these. Their layouts have no flowers or magpie.
-  const saved = { previous: null, undos: 0, flowers: level.cards.map(() => 0), magpie: null, ...game };
+  // Older saves lack some of these. Their layouts have no flowers, magpie or mirrors.
+  const saved = { previous: null, undos: 0, flowers: level.cards.map(() => 0), magpie: null, mirror: game?.current, ...game };
   saved.past = (saved.past ?? []).map((state) => ({ previous: null, ...state }));
   const fits = saved.board?.length === level.cards.length
-    && saved.board.every((card, i) => card === null || (isItem(card) ? card : undefined) === itemOf(level.cards[i]));
+    && saved.board.every((card, i) => card === null || (isItem(card) || card === MIRROR ? card : undefined) === itemOf(level.cards[i]));
   return fits ? { ...saved, level, covers: coveredBy(level.cards) } : null;
 }
 

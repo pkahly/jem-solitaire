@@ -56,6 +56,13 @@ test('counts on the magpie to hop on or fly away', () => {
   assert.equal(solve(deal('6H', '7H', '8S')), null, 'the only match is under the magpie');
 });
 
+test('counts on a quick player for mirrors', () => {
+  const cards = [{ x: 0, y: 0, mirror: true }, { x: 0, y: 0.5 }, { x: 2, y: 0 }];
+  const deal = (...board) => createGame({ level: { ...LEVEL, stock: 0, cards }, deck: [...board, '5C'] });
+  assert.deepEqual(solve(deal('6H', '4S')), [1, 0, 2]);
+  assert.equal(solve(deal('6H', '9S')), null);
+});
+
 test('solves on from a wild card', () => {
   const game = gameWith(['9H', '9S', '8D', '5C', '2H', '3H']);
   playWild(game);

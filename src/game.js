@@ -9,14 +9,17 @@ import { flowerCoins, payout, restockCost, START_COINS, streakCoins, undoCost, w
 import { coveredBy } from './levels.js';
 
 export const WILD = 'W';
+/** On the board, a card that shows `mirror`: the current card, or until it catches up, the one before. */
+export const MIRROR = 'mirror';
 export const RESTOCK_SIZE = 5;
 
 const isBonus = (card) => card?.[0] === '+';
 export const bonusSize = (card) => (isBonus(card) ? Number(card.slice(1)) : 0);
 export const isItem = (card) => isBonus(card) || card === 'key' || card === 'jar';
 
-/** The item at a position of a level, or undefined for a card from the deck. */
-export function itemOf({ bonus, key, jar }) {
+/** What a level puts at a position, or undefined for a card from the deck. */
+export function itemOf({ bonus, key, jar, mirror }) {
+  if (mirror) return MIRROR;
   if (bonus) return `+${bonus}`;
   if (key) return 'key';
   return jar ? 'jar' : undefined;
@@ -36,12 +39,14 @@ export function createGame({
   level, rng = Math.random, deck = shuffledDecks(rng), coins = START_COINS, multiplier = 1,
 }) {
   const rest = [...deck];
+  const board = level.cards.map((card) => itemOf(card) ?? rest.shift());
+  const current = rest.shift();
   return {
     level,
     covers: coveredBy(level.cards),
     multiplier,
-    board: level.cards.map((card) => itemOf(card) ?? rest.shift()),
-    current: rest.shift(),
+    board,
+    current,
     /** The card that was current before, or null. */
     previous: null,
     stock: rest.splice(0, level.stock),
@@ -49,6 +54,7 @@ export function createGame({
     /** For each position, the moves left before its flower wilts, or 0. Practice earns no coins, so it has none. */
     flowers: level.cards.map(({ flower = 0 }) => (multiplier > 0 ? flower : 0)),
     magpie: placeMagpie(level),
+    mirror: current,
     streak: 0,
     /** How many streaks were completed. */
     rewards: 0,
@@ -70,11 +76,14 @@ export function matches(a, b) {
   return distance === 1 || distance === RANKS.length - 1;
 }
 
+/** The card that shows at a position once it is open. */
+export const faceOf = ({ board, mirror }, index) => (board[index] === MIRROR ? mirror : board[index]);
+
 export const isOpen = ({ board, covers }, index) => board[index] !== null
   && covers[index].every((cover) => board[cover] === null);
 
 export const canPlay = (game, index) => isOpen(game, index) && game.magpie?.at !== index
-  && (game.current === WILD || matches(game.board[index], game.current));
+  && (game.current === WILD || matches(faceOf(game, index), game.current));
 
 export const hasMatch = (game) => game.board.some((_, index) => canPlay(game, index));
 
@@ -103,8 +112,9 @@ function save(game) {
   past.push(state);
 }
 
-/** Changes the current card, and keeps the last to show beneath it. */
+/** Changes the current card, and keeps the last to show beneath it, and in mirrors. They cannot show a wild card. */
 function setCurrent(game, card) {
+  if (game.current !== WILD) game.mirror = game.current;
   game.previous = game.current;
   game.current = card;
 }
@@ -169,7 +179,7 @@ export function play(game, index) {
   save(game);
   if (game.flowers[index] > 0) game.coins += flowerCoins(game.multiplier);
   wiltFlowers(game);
-  setCurrent(game, game.board[index]);
+  setCurrent(game, faceOf(game, index));
   game.board = game.board.with(index, null);
   collectItems(game);
   endMove(game);
@@ -206,6 +216,13 @@ export function playWild(game) {
   }
   setCurrent(game, WILD);
   endMove(game);
+  return true;
+}
+
+/** Lets the mirrors catch up with the current card. Returns false if they have, or if it is wild. */
+export function reflect(game) {
+  if (game.current === WILD || game.mirror === game.current) return false;
+  game.mirror = game.current;
   return true;
 }
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDeck, seededRng } from '../src/deck.js';
 import { flowerCoins, payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
-import { canPlay, canUndo, createGame, draw, isItem, isLost, isOpen, isStuck, isWon, matches, nextReward, play, playWild, restock, undo } from '../src/game.js';
+import { canPlay, canUndo, createGame, draw, faceOf, isItem, isLost, isOpen, isStuck, isWon, matches, MIRROR, nextReward, play, playWild, reflect, restock, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 
 /** Two cards side by side, over a third. */
@@ -27,7 +27,7 @@ test('a deal uses each card once and leaves the rest out', () => {
     const game = createGame({ level, rng: seededRng(1) });
     assert.equal(game.board.length, level.cards.length);
     assert.equal(game.stock.length, level.stock);
-    const dealt = [...game.board.filter((card) => !isItem(card)), game.current, ...game.stock];
+    const dealt = [...game.board.filter((card) => !isItem(card) && card !== MIRROR), game.current, ...game.stock];
     assert.equal(new Set(dealt).size, dealt.length);
     assert.ok(dealt.every((card) => makeDeck().includes(card)));
   }
@@ -400,4 +400,48 @@ test('a flower does not wilt under the magpie', () => {
   assert.equal(game.flowers[1], 1);
   draw(game);
   assert.equal(game.flowers[1], 1);
+});
+
+/** A mirror under a card, and another card. */
+const MIRRORS = [{ x: 0, y: 0, mirror: true }, { x: 0, y: 0.5 }, { x: 2, y: 0 }];
+
+test('a mirror shows the card that was current before, until it catches up', () => {
+  const game = gameWith(['6H', '9S'], '5C', ['2H'], { cards: MIRRORS, stock: 1 });
+  assert.deepEqual(game.board, [MIRROR, '6H', '9S']);
+  play(game, 1);
+  assert.equal(faceOf(game, 0), '5C');
+  assert.ok(canPlay(game, 0), 'a quick player can clear it');
+  assert.ok(reflect(game));
+  assert.equal(faceOf(game, 0), '6H');
+  assert.ok(!canPlay(game, 0));
+  assert.ok(!reflect(game), 'it has caught up');
+});
+
+test('a mirror that is played becomes the current card', () => {
+  const game = gameWith(['6H', '9S'], '5C', ['2H'], { cards: MIRRORS, stock: 1 });
+  play(game, 1);
+  assert.ok(play(game, 0));
+  assert.equal(game.current, '5C');
+  assert.equal(game.previous, '6H');
+  assert.equal(game.board[0], null);
+  undo(game);
+  assert.equal(faceOf(game, 0), '5C');
+});
+
+test('a mirror does not copy a wild card', () => {
+  const game = gameWith(['6H', '9S'], '5C', ['2H'], { cards: MIRRORS, stock: 1 });
+  play(game, 1);
+  playWild(game);
+  assert.equal(faceOf(game, 0), '6H');
+  assert.ok(!reflect(game));
+  play(game, 2);
+  assert.equal(faceOf(game, 0), '6H');
+});
+
+test('the game is stuck once a mirror that matched has caught up', () => {
+  const game = gameWith(['6H', '9S'], '5C', [], { cards: MIRRORS, stock: 0 });
+  play(game, 1);
+  assert.ok(!isStuck(game));
+  reflect(game);
+  assert.ok(isStuck(game));
 });

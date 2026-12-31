@@ -2,7 +2,7 @@
 
 A TriPeaks-style solitaire adventure for desktop and phone browsers. No build step or runtime dependencies.
 
-The design and milestones are in [docs/PLAN.md](docs/PLAN.md). Eight albums of scenes are playable, on 20 layouts, with daily gifts and a sticker book.
+The design and milestones are in [docs/PLAN.md](docs/PLAN.md). Eight albums of scenes are playable, on 24 layouts, with daily gifts and a sticker book.
 
 Play at <https://pkahly.github.io/jem-solitaire/>. Phones and desktop browsers can install it as an app from their menu.
 
