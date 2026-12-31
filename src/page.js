@@ -18,7 +18,7 @@ export function makeButton(...content) {
 export function showTabs(element, names, current, choose) {
   element.replaceChildren(...names.map((name, i) => {
     const button = makeButton(name);
-    button.setAttribute('aria-pressed', i === current);
+    button.setAttribute('aria-pressed', String(i === current));
     button.addEventListener('click', () => {
       choose(i);
       element.children[i].focus();

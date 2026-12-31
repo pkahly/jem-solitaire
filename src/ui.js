@@ -121,7 +121,7 @@ function showTasks() {
     const done = progress.done.includes(i);
     const cost = document.createElement('span');
     cost.className = done ? '' : 'stars';
-    cost.textContent = done ? '✓' : task.cost;
+    cost.textContent = done ? '✓' : String(task.cost);
     const button = makeButton(task.name, ' ', cost);
     button.disabled = !canDoTask(progress, i);
     button.classList.toggle('done', done);
@@ -237,7 +237,7 @@ for (const kind of ['music', 'effects']) {
   });
 }
 document.addEventListener('click', ({ target }) => {
-  if (target.closest('button:not(.card, #undo, #take-back)')) playEffect('tap');
+  if (/** @type {Element} */ (target).closest('button:not(.card, #undo, #take-back)')) playEffect('tap');
 });
 for (const id of ['rules-button', 'home-rules']) $(id).addEventListener('click', () => $('rules').showModal());
 

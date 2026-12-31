@@ -56,7 +56,7 @@ function rewardContent(reward) {
 /** Sends a reward from a place to where it goes. */
 function sendReward(reward, from, [icon, text] = rewardContent(reward)) {
   const element = document.createElement('span');
-  element.style.fontWeight = 600;
+  element.style.fontWeight = '600';
   element.append(icon, text);
   send(element, from, $(REWARDS[reward].target));
 }

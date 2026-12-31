@@ -17,6 +17,7 @@ const HALF = SETS.length / 2;
 
 const today = () => dayOf(new Date());
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+/** @param {{ coins: number, packs?: number }} gift */
 const describeGift = ({ coins, packs }) => `${coins} coins${packs ? ` and ${plural(packs, 'sticker pack')}` : ''}`;
 
 function makeElement(tag, className, ...content) {
