@@ -4,6 +4,8 @@
  * - `bonus`: adds this many cards to the draw pile once it is open
  * - `runner`: goes up (1) or down (-1) one rank with every move
  * - `key`: collected once it is open. `locked` cards wait for every key.
+ * - `flower`: pays coins if it is cleared within this many moves of being open
+ * - `magpie`: where the magpie starts, on an open card. It hops to another after this many moves, and the card under it cannot be played.
  * - `jar`: collected once it is open. `thicket` cards wait for every jar.
  *
  * A streak of `length` cards earns the next of its rewards: `coins`, `card` for the draw pile, or `wild`.
@@ -32,6 +34,8 @@ const DOWN = { runner: -1 };
 const KEY = { key: true };
 const LOCKED = { locked: true };
 const JAR = { jar: true };
+const flower = (moves) => ({ flower: moves });
+const magpie = (moves) => ({ magpie: moves });
 const markAll = (special, cards) => cards.map((card) => ({ ...card, ...special }));
 
 export const LEVELS = [
@@ -199,6 +203,45 @@ export const LEVELS = [
       ...row(2.2, [0, 6]),
       ...row(2.75, [0.5, 5]),
       ...row(3.25, [0, 6]),
+    ]),
+  },
+  {
+    name: 'Wildflower Hollow',
+    stock: 15,
+    streak: { length: 4, rewards: ['coins', 'card', 'wild'] },
+    cards: mark({ 2: { bonus: 3 }, 8: flower(4), 11: flower(3), 14: flower(5), 16: flower(4), 21: flower(3) }, [
+      ...row(0, [0, 6]),
+      ...row(0.6, [0.5, 5]),
+      ...row(1.2, [1, 4]),
+      ...row(2.65, [1, 4]),
+      ...row(3.25, [0.5, 5]),
+    ]),
+  },
+  {
+    name: 'Magpie Peaks',
+    stock: 20,
+    streak: { length: 4, rewards: ['card', 'wild', 'coins'] },
+    cards: mark({ 1: { bonus: 3 }, 17: magpie(3) }, [
+      ...[0, 3.25].flatMap((x) => [...row(0, [x + 1, 1]), ...row(0.6, [x + 0.5, 2]), ...row(1.2, [x, 3])]),
+      ...row(2.7, [0.6, 5]),
+      ...row(3.3, [0.1, 6]),
+    ]),
+  },
+  {
+    name: 'Flower Beds',
+    stock: 18,
+    streak: { length: 5, rewards: ['wild', 'coins', 'card'] },
+    cards: mark({ 1: { bonus: 2 }, 3: flower(4), 6: UP, 9: { bonus: 2 }, 11: flower(3), 14: DOWN, 19: flower(5), 23: flower(3) }, [
+      ...[0, 1.6, 3.2].flatMap((y) => [...fan(0, y, 4, 0.55), ...fan(5.2, y, 4, -0.55)]),
+    ]),
+  },
+  {
+    name: 'The Magpie’s Garden',
+    stock: 22,
+    streak: { length: 4, rewards: ['card', 'coins', 'wild'] },
+    cards: mark({ 0: { bonus: 3 }, 3: flower(4), 9: magpie(3), 12: flower(4), 16: flower(4), 21: { bonus: 2 }, 25: flower(3) }, [
+      ...[0, 2.4].flatMap((y) => [0, 4.5].flatMap((x) => nest(x, y))),
+      ...column(2.75, 0.6, 6),
     ]),
   },
 ];

@@ -22,17 +22,20 @@ test('a layout is as large as its cards reach', () => {
   assert.deepEqual(sizeOf([{ x: 0, y: 0 }, { x: 2.5, y: 0.6 }]), { width: 3.5, height: 2 });
 });
 
-test('runners, locks and the thicket come one at a time, then together', () => {
+test('special cards come one kind at a time, then together', () => {
   const uses = (mark) => LEVELS.flatMap(({ cards }, i) => (cards.some((card) => card[mark]) ? [i] : []));
-  const firsts = ['runner', 'locked', 'thicket'].map((mark) => uses(mark)[0]);
-  assert.ok(firsts[0] > 0 && firsts[0] < firsts[1] && firsts[1] < firsts[2]);
-  for (const mark of ['runner', 'locked', 'thicket']) assert.ok(uses(mark).length >= 2, mark);
+  const marks = ['runner', 'locked', 'thicket', 'flower', 'magpie'];
+  const firsts = marks.map((mark) => uses(mark)[0]);
+  assert.ok(firsts[0] > 0);
+  assert.deepEqual(firsts, [...new Set(firsts)].sort((a, b) => a - b));
+  for (const mark of marks) assert.ok(uses(mark).length >= 2, mark);
   assert.ok(uses('runner').some((i) => uses('locked').includes(i) && uses('thicket').includes(i)));
+  assert.ok(uses('flower').some((i) => uses('magpie').includes(i)));
 });
 
-test('there are 16 layouts with different names', () => {
-  assert.equal(LEVELS.length, 16);
-  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 16);
+test('there are 20 layouts with different names', () => {
+  assert.equal(LEVELS.length, 20);
+  assert.equal(new Set(LEVELS.map(({ name }) => name)).size, 20);
 });
 
 for (const { name, cards, stock, streak } of LEVELS) {
@@ -60,6 +63,14 @@ for (const { name, cards, stock, streak } of LEVELS) {
     for (const reward of streak.rewards) assert.ok(['coins', 'card', 'wild'].includes(reward));
   });
 
+  test(`${name} has flowers on plain cards, and at most one magpie, on an open card`, () => {
+    const covers = coveredBy(cards);
+    for (const card of cards.filter(({ flower }) => flower)) assert.ok(!itemOf(card) && !card.runner && !card.locked && !card.magpie);
+    const perches = cards.flatMap((card, i) => (card.magpie ? [i] : []));
+    assert.ok(perches.length <= 1);
+    for (const i of perches) assert.ok(!itemOf(cards[i]) && covers[i].length === 0);
+  });
+
   test(`${name} can be cleared card by card`, () => {
     const covers = coveredBy(cards);
     const left = new Set(cards.keys());
@@ -70,3 +81,8 @@ for (const { name, cards, stock, streak } of LEVELS) {
     assert.equal(cards.some(({ thicket }) => thicket), cards.some(({ jar }) => jar));
   });
 }
+
+test('a saved board tells which layout it is from', () => {
+  const boards = LEVELS.map(({ cards }) => cards.map((card) => itemOf(card) ?? '').join());
+  assert.equal(new Set(boards).size, LEVELS.length);
+});

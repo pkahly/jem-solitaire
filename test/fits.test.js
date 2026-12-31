@@ -50,6 +50,13 @@ describe('layout', { concurrency: 4 }, () => {
       }
     });
 
+    test(`the level card with the most tips fits a ${screen}`, async (t) => {
+      const kinds = LEVELS.map(({ cards }) => ['runner', 'locked', 'thicket', 'flower', 'magpie'].filter((mark) => cards.some((card) => card[mark])).length);
+      const { page } = await openHome(t, { viewport, level: 81 + kinds.indexOf(Math.max(...kinds)), coins: 99999 });
+      await page.click('#play');
+      await partsOnScreen(page);
+    });
+
     for (const [i, { name }] of LEVELS.entries()) {
       test(`${name} fits a ${screen}`, async (t) => {
         const { page } = await open(t, { viewport, level: 100 - (99 % LEVELS.length) + i, coins: 99999, multiplier: 4 });

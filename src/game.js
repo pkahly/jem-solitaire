@@ -5,7 +5,7 @@
  * nothing covers them: `key`, `jar`, or for a bonus card `+` and the number of cards it adds. New cards for the draw pile come from the front of `spare`.
  */
 import { makeDeck, RANKS, shuffle } from './deck.js';
-import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from './economy.js';
+import { flowerCoins, payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from './economy.js';
 import { coveredBy } from './levels.js';
 
 export const WILD = 'W';
@@ -20,6 +20,12 @@ export function itemOf({ bonus, key, jar }) {
   if (bonus) return `+${bonus}`;
   if (key) return 'key';
   return jar ? 'jar' : undefined;
+}
+
+/** Where the magpie starts, and after how many moves it hops, or null without one. */
+function placeMagpie({ cards }) {
+  const at = cards.findIndex(({ magpie }) => magpie);
+  return at === -1 ? null : { at, left: cards[at].magpie };
 }
 
 /** One deck for the deal, and two more for spare cards. */
@@ -40,6 +46,9 @@ export function createGame({
     previous: null,
     stock: rest.splice(0, level.stock),
     spare: rest,
+    /** For each position, the moves left before its flower wilts, or 0. Practice earns no coins, so it has none. */
+    flowers: level.cards.map(({ flower = 0 }) => (multiplier > 0 ? flower : 0)),
+    magpie: placeMagpie(level),
     streak: 0,
     /** How many streaks were completed. */
     rewards: 0,
@@ -64,7 +73,7 @@ export function matches(a, b) {
 export const isOpen = ({ board, covers }, index) => board[index] !== null
   && covers[index].every((cover) => board[cover] === null);
 
-export const canPlay = (game, index) => isOpen(game, index)
+export const canPlay = (game, index) => isOpen(game, index) && game.magpie?.at !== index
   && (game.current === WILD || matches(game.board[index], game.current));
 
 export const hasMatch = (game) => game.board.some((_, index) => canPlay(game, index));
@@ -121,6 +130,28 @@ function shiftRunners(game) {
   });
 }
 
+/** Counts a move for the flowers that are open, except one under the magpie. */
+function wiltFlowers(game) {
+  game.flowers = game.flowers.map((left, i) => (left > 0 && isOpen(game, i) && game.magpie?.at !== i ? left - 1 : left));
+}
+
+/**
+ * The magpie after a move, given the open positions in order. It hops to the next one, or from the last to the
+ * first. It flies away (null) when no card is open but its own, so there is always another to play or wait for.
+ */
+export function moveMagpie({ at, left }, { cards }, open) {
+  const others = open.filter((i) => i !== at);
+  if (others.length === 0) return null;
+  if (left > 1) return { at, left: left - 1 };
+  return { at: others.find((i) => i > at) ?? others[0], left: cards.find(({ magpie }) => magpie).magpie };
+}
+
+/** Moves on what changes with every move. */
+function endMove(game) {
+  shiftRunners(game);
+  if (game.magpie) game.magpie = moveMagpie(game.magpie, game.level, [...game.board.keys()].filter((i) => isOpen(game, i)));
+}
+
 function extendStreak(game) {
   game.streak++;
   if (game.streak < game.level.streak.length) return;
@@ -136,10 +167,12 @@ function extendStreak(game) {
 export function play(game, index) {
   if (!canPlay(game, index)) return false;
   save(game);
+  if (game.flowers[index] > 0) game.coins += flowerCoins(game.multiplier);
+  wiltFlowers(game);
   setCurrent(game, game.board[index]);
   game.board = game.board.with(index, null);
   collectItems(game);
-  shiftRunners(game);
+  endMove(game);
   extendStreak(game);
   if (isWon(game)) game.coins += payout(game.stock.length, game.multiplier).total;
   return true;
@@ -149,9 +182,10 @@ export function play(game, index) {
 export function draw(game) {
   if (game.stock.length === 0 || isWon(game)) return false;
   save(game);
+  wiltFlowers(game);
   setCurrent(game, game.stock[0]);
   game.stock = game.stock.slice(1);
-  shiftRunners(game);
+  endMove(game);
   game.streak = 0;
   return true;
 }
@@ -163,6 +197,7 @@ export const canPlayWild = (game) => !isWon(game) && game.current !== WILD
 export function playWild(game) {
   if (!canPlayWild(game)) return false;
   save(game);
+  wiltFlowers(game);
   if (game.wilds > 0) {
     game.wilds--;
   } else {
@@ -170,7 +205,7 @@ export function playWild(game) {
     game.wildsBought++;
   }
   setCurrent(game, WILD);
-  shiftRunners(game);
+  endMove(game);
   return true;
 }
 

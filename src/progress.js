@@ -128,8 +128,8 @@ export function save({ game, ...progress }, store = browserStore()) {
 
 /** Restores a saved game, or returns null if its cards do not fit the layout. */
 function restore(game, level) {
-  // Older saves lack the moves to take back, or the previous card.
-  const saved = { previous: null, undos: 0, ...game };
+  // Older saves lack some of these. Their layouts have no flowers or magpie.
+  const saved = { previous: null, undos: 0, flowers: level.cards.map(() => 0), magpie: null, ...game };
   saved.past = (saved.past ?? []).map((state) => ({ previous: null, ...state }));
   const fits = saved.board?.length === level.cards.length
     && saved.board.every((card, i) => card === null || (isItem(card) ? card : undefined) === itemOf(level.cards[i]));

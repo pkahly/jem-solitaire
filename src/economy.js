@@ -5,6 +5,7 @@ export const PRACTICE_COINS = 200;
 /** What completing a scene pays. */
 export const SCENE_COINS = 300;
 const STREAK_COINS = 50;
+const FLOWER_COINS = 50;
 const WIN_COINS = 200;
 const LEFTOVER_COINS = 25;
 
@@ -17,6 +18,9 @@ export const wildCost = (bought) => 300 + 200 * bought;
 export const restockCost = (bought) => 400 * 2 ** bought;
 
 export const streakCoins = (multiplier) => STREAK_COINS * multiplier;
+
+/** What clearing a flower before it wilts pays. */
+export const flowerCoins = (multiplier) => FLOWER_COINS * multiplier;
 
 /** What winning pays, with a number of cards left in the draw pile. */
 export function payout(cardsLeft, multiplier) {

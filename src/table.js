@@ -1,7 +1,7 @@
 /** The screen of a level: its board, streak and hand. */
 import { assetUrl } from './assets.js';
 import { cardName, makeDeck } from './deck.js';
-import { payout, restockCost, streakCoins, undoCost, wildCost } from './economy.js';
+import { flowerCoins, payout, restockCost, streakCoins, undoCost, wildCost } from './economy.js';
 import {
   bonusSize, canPlay, canPlayWild, canRestock, canUndo, draw, isItem, isLost, isOpen, isStuck, isWon, nextReward,
   play, playWild, restock, undo, WILD,
@@ -48,11 +48,12 @@ function rewardContent(reward) {
   return [icon, REWARDS[reward].text()];
 }
 
-function sendReward(reward) {
+/** Sends a reward from a place to where it goes. */
+function sendReward(reward, from, [icon, text] = rewardContent(reward)) {
   const element = document.createElement('span');
   element.style.fontWeight = 600;
-  element.append(...rewardContent(reward));
-  send(element, $('reward').getBoundingClientRect(), $(REWARDS[reward].target));
+  element.append(icon, text);
+  send(element, from, $(REWARDS[reward].target));
 }
 
 /** Where a collected item goes. */
@@ -78,13 +79,25 @@ function statusText() {
 
 const countLeft = (item) => game.board.filter((card) => card === item).length;
 
+/** Whether a position has a flower, in time or not. Practice has none. */
+const hasFlower = (index) => Boolean(game.level.cards[index].flower) && game.multiplier > 0;
+
+const countMoves = (count) => `${count} ${count === 1 ? 'move' : 'moves'}`;
+
+function describeFlower(index) {
+  if (!hasFlower(index)) return '';
+  const left = game.flowers[index];
+  return left > 0 ? `, flower wilts in ${countMoves(left)}` : ', wilted flower';
+}
+
 function describe(index, open, locked) {
   const card = game.board[index];
   const { runner } = game.level.cards[index];
   if (isItem(card) && !bonusSize(card)) return card === 'key' ? 'covered key' : 'covered firefly jar';
   if (locked) return 'locked card';
+  if (game.magpie?.at === index) return `${cardName(card)}, under the magpie`;
   const direction = runner ? `, goes ${runner > 0 ? 'up' : 'down'}` : '';
-  return (open ? cardName(card) : 'face-down card') + direction;
+  return (open ? cardName(card) : 'face-down card') + direction + describeFlower(index);
 }
 
 function renderBoard() {
@@ -100,6 +113,10 @@ function renderBoard() {
     paint(button, shown);
     button.dataset.shown = shown;
     button.classList.toggle('locked', locked);
+    if (hasFlower(index)) {
+      button.dataset.flower = game.flowers[index] || '';
+      button.classList.toggle('wilted', game.flowers[index] === 0);
+    }
     button.setAttribute('aria-label', describe(index, open, locked));
     if (open && shown !== before) flip(button);
   });
@@ -128,6 +145,34 @@ function renderThicket() {
   }
   thicket.firstElementChild.textContent = jars;
   thicket.setAttribute('aria-label', `Thicket over some cards. Firefly jars to collect: ${jars}`);
+}
+
+/** Shows the magpie on its card, coming from where it was. */
+function renderMagpie() {
+  let magpie = $('magpie');
+  if (!game.magpie) {
+    magpie?.removeAttribute('id');
+    if (magpie) fadeOut(magpie);
+    return;
+  }
+  const { at, left } = game.magpie;
+  const from = magpie?.getBoundingClientRect();
+  if (!magpie) {
+    magpie = document.createElement('div');
+    magpie.id = 'magpie';
+    magpie.setAttribute('role', 'img');
+    const count = document.createElement('span');
+    count.className = 'badge';
+    magpie.append(count);
+    $('board').append(magpie);
+  }
+  const { x, y } = game.level.cards[at];
+  magpie.style.setProperty('--x', x);
+  magpie.style.setProperty('--y', y);
+  magpie.firstElementChild.textContent = left;
+  magpie.setAttribute('aria-label', `Magpie on the ${cardName(game.board[at])}. It hops in ${countMoves(left)}`);
+  if (from && magpie.dataset.at !== String(at)) flyFrom(magpie, from);
+  magpie.dataset.at = at;
 }
 
 function renderStreak() {
@@ -170,6 +215,7 @@ function renderHand() {
 function render() {
   renderBoard();
   renderThicket();
+  renderMagpie();
   renderStreak();
   renderHand();
   $('coins').textContent = game.coins;
@@ -226,14 +272,20 @@ async function move(change, from, effect) {
   playEffect(effect, 1 + before.streak * 0.06);
   const items = before.board.flatMap((card, i) =>
     (isItem(card) && game.board[i] === null ? [[card, cards[i].getBoundingClientRect()]] : []));
+  const bloom = before.board.findIndex((card, i) => before.flowers[i] > 0 && card !== null && game.board[i] === null);
+  const bloomPlace = cards[bloom]?.getBoundingClientRect();
   render();
+  if (bloomPlace) {
+    sendReward('coins', bloomPlace, [rewardContent('coins')[0], `+${flowerCoins(game.multiplier)}`]);
+    playEffect('coins');
+  }
   for (const [face, place] of items) {
     sendItem(face, place);
     playItemEffect(face);
   }
   if (game.rewards > before.rewards) {
     const reward = nextReward(before);
-    sendReward(reward);
+    sendReward(reward, $('reward').getBoundingClientRect());
     playEffect(reward === 'coins' ? 'coins' : 'reward');
   }
 
@@ -249,7 +301,8 @@ function tapCard(index) {
   if (!canPlay(game, index)) {
     shake(button);
     playEffect('wrong');
-    $('status').textContent = `The ${cardName(game.board[index])} does not match.`;
+    $('status').textContent = game.magpie?.at === index ? 'The magpie is sitting on that card.'
+      : `The ${cardName(game.board[index])} does not match.`;
     return;
   }
   const focused = document.activeElement === button;

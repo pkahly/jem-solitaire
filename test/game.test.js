@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDeck, seededRng } from '../src/deck.js';
-import { payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
+import { flowerCoins, payout, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
 import { canPlay, canUndo, createGame, draw, isItem, isLost, isOpen, isStuck, isWon, matches, nextReward, play, playWild, restock, undo } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 
@@ -317,4 +317,87 @@ test('the thicket clears with the last jar, which can uncover a bonus card', () 
   assert.ok(isOpen(game, 2));
   assert.deepEqual(game.board, [null, null, '7H', null]);
   assert.deepEqual(game.stock, ['9H']);
+});
+
+/** A flower under a card, and one beside it. The cards after them are played in order from a 5. */
+const FLOWERS = [{ x: 0, y: 0, flower: 2 }, { x: 0, y: 0.5 }, { x: 2, y: 0, flower: 1 }, { x: 4, y: 0 }];
+
+test('a flower counts down with every move once it is open, and pays if it is cleared in time', () => {
+  const game = gameWith(['7H', '6H', '2S', '9S'], '5C', ['8D', '3D'], { cards: FLOWERS });
+  assert.deepEqual(game.flowers, [2, 0, 1, 0]);
+  play(game, 1);
+  assert.deepEqual(game.flowers, [2, 0, 0, 0], 'the covered one waits, and the open one wilts');
+  draw(game);
+  assert.equal(game.flowers[0], 1);
+  play(game, 0);
+  assert.equal(game.coins, START_COINS + flowerCoins(1));
+});
+
+test('a wilted flower pays nothing, and undo revives it', () => {
+  const game = gameWith(['7H', '6H', '2S', '9S'], '5C', ['3D', '8D'], { cards: FLOWERS });
+  draw(game);
+  assert.ok(play(game, 2));
+  assert.equal(game.coins, START_COINS);
+  undo(game);
+  undo(game);
+  assert.equal(game.flowers[2], 1);
+});
+
+test('undo takes back the coins of a flower', () => {
+  const game = gameWith(['7H', '6H', '4S', '9S'], '5C', [], { cards: FLOWERS, multiplier: 2 });
+  play(game, 2);
+  assert.equal(game.coins, START_COINS + flowerCoins(2));
+  undo(game);
+  assert.equal(game.coins, START_COINS);
+});
+
+test('there are no flowers in practice', () => {
+  assert.deepEqual(gameWith(['7H', '6H', '4S', '9S'], '5C', [], { cards: FLOWERS, multiplier: 0 }).flowers, [0, 0, 0, 0]);
+});
+
+/** Cards side by side, with a magpie on the first that hops every second move. */
+const PERCHES = [{ x: 0, y: 0, magpie: 2 }, { x: 2, y: 0 }, { x: 4, y: 0 }, { x: 6, y: 0 }];
+
+test('the card under the magpie is open, but cannot be played', () => {
+  const game = gameWith(['6H', '4S', '9D', '9S'], '5C', [], { cards: PERCHES });
+  assert.deepEqual(game.magpie, { at: 0, left: 2 });
+  assert.ok(isOpen(game, 0) && !canPlay(game, 0) && !play(game, 0));
+  assert.ok(canPlay(game, 1));
+  playWild(game);
+  assert.ok(!canPlay(game, 0), 'not even with a wild card');
+});
+
+test('the magpie hops to the next open card every few moves, and back to the first from the last', () => {
+  const game = gameWith(['6H', '4S', '9D', '9S'], '5C', ['2H', '2S', '2D', '2C', 'KS'], { cards: PERCHES, stock: 5 });
+  play(game, 1);
+  assert.deepEqual(game.magpie, { at: 0, left: 1 });
+  draw(game);
+  assert.deepEqual(game.magpie, { at: 2, left: 2 });
+  for (const at of [3, 0]) {
+    draw(game);
+    draw(game);
+    assert.equal(game.magpie.at, at);
+  }
+  undo(game);
+  assert.deepEqual(game.magpie, { at: 3, left: 1 });
+});
+
+test('the magpie flies away when no other card is open', () => {
+  const game = gameWith(['6H', '4S'], '5C', ['5H'], { cards: PERCHES.slice(0, 2), stock: 1 });
+  play(game, 1);
+  assert.equal(game.magpie, null);
+  draw(game);
+  assert.ok(play(game, 0));
+  assert.ok(isWon(game));
+});
+
+test('a flower does not wilt under the magpie', () => {
+  const cards = [{ x: 0, y: 0, magpie: 2 }, { x: 2, y: 0, flower: 3 }, { x: 4, y: 0 }];
+  const game = gameWith(['9H', '9S', '9D'], '5C', ['2H', '2S', '2D'], { cards, stock: 3 });
+  draw(game);
+  draw(game);
+  assert.equal(game.magpie.at, 1);
+  assert.equal(game.flowers[1], 1);
+  draw(game);
+  assert.equal(game.flowers[1], 1);
 });

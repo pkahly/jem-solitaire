@@ -1,6 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draw, play } from '../src/game.js';
+import { draw, isOpen, play } from '../src/game.js';
+import { flowerCoins } from '../src/economy.js';
 import { LEVELS } from '../src/levels.js';
 import { solve } from '../src/solver.js';
 import { open, openHome } from './browser.js';
@@ -20,7 +21,7 @@ async function playUntil(page, game, done) {
 
 describe('special cards', { concurrency: 4 }, () => {
   test('the level card explains the special cards of a level', async (t) => {
-    for (const [mark, words] of [['runner', /arrow/], ['locked', /key/], ['thicket', /jar/]]) {
+    for (const [mark, words] of [['runner', /arrow/], ['locked', /key/], ['thicket', /jar/], ['flower', /wilt/], ['magpie', /magpie/i]]) {
       const { page } = await openHome(t, { level: levelWith(mark) });
       await page.click('#play');
       assert.match(await page.innerText('#entry-tips'), words);
@@ -65,5 +66,57 @@ describe('special cards', { concurrency: 4 }, () => {
     assert.deepEqual(errors, []);
     await page.click('#undo');
     assert.equal(await page.innerText('#thicket .badge'), '1');
+  });
+
+  test('flowers count down, wilt, and pay when cleared in time', async (t) => {
+    const { page, game, errors } = await open(t, { level: levelWith('flower') });
+    const first = game.flowers.findIndex((left, i) => left > 0 && isOpen(game, i));
+    assert.equal(await page.getAttribute(card(first), 'data-flower'), String(game.flowers[first]));
+    for (let left = game.flowers[first]; left > 0; left--) {
+      assert.match(await page.getAttribute(card(first), 'aria-label'), new RegExp(`flower wilts in ${left} move`));
+      await page.click('#stock');
+    }
+    assert.match(await page.getAttribute(card(first), 'aria-label'), /wilted flower/);
+    assert.equal(await page.locator(`${card(first)}.wilted`).count(), 1);
+    await page.click('#leave');
+
+    // With a wild card, any open flower can be cleared.
+    const fresh = await open(t, { level: levelWith('flower') });
+    await fresh.page.click('#wild');
+    const before = Number(await fresh.page.innerText('#coins'));
+    await fresh.page.click(card(first));
+    assert.equal(Number(await fresh.page.innerText('#coins')), before + flowerCoins(1));
+    assert.deepEqual([...errors, ...fresh.errors], []);
+  });
+
+  test('the magpie keeps a card from being played, and hops on', async (t) => {
+    const { page, game, errors } = await open(t, { level: levelWith('magpie') });
+    const { at, left } = game.magpie;
+    const isOn = async (i) => {
+      const [bird, place] = await Promise.all(['#magpie', card(i)].map((s) => page.locator(s).boundingBox()));
+      const middle = bird.x + bird.width / 2;
+      return middle > place.x && middle < place.x + place.width && bird.y >= place.y - 1 && bird.y < place.y + place.height;
+    };
+    assert.ok(await isOn(at));
+    assert.equal(await page.innerText('#magpie .badge'), String(left));
+    await page.click(card(at));
+    assert.match(await page.innerText('#status'), /magpie/i);
+    assert.match(await page.getAttribute(card(at), 'aria-label'), /under the magpie/);
+    for (let i = 0; i < left; i++) {
+      draw(game);
+      await page.click('#stock');
+    }
+    assert.notEqual(game.magpie.at, at);
+    assert.ok(await isOn(game.magpie.at));
+    await page.click('#undo');
+    assert.ok(await isOn(at));
+    assert.deepEqual(errors, []);
+  });
+
+  test('the magpie leaves in the end', async (t) => {
+    const { page, game, errors } = await open(t, { level: levelWith('magpie') });
+    await playUntil(page, game, () => game.magpie === null);
+    await page.locator('#magpie').waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
   });
 });

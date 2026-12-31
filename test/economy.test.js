@@ -1,11 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entryCost, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
+import { entryCost, flowerCoins, payout, PRACTICE_COINS, restockCost, START_COINS, streakCoins, undoCost, wildCost } from '../src/economy.js';
 
 test('the first undo is free', () => {
   assert.equal(undoCost(0), 0);
   assert.ok(undoCost(1) > 0);
   assert.equal(undoCost(5), undoCost(1));
+});
+
+test('a flower pays by the multiplier, and nothing in practice', () => {
+  assert.ok(flowerCoins(1) > 0);
+  assert.equal(flowerCoins(4), 4 * flowerCoins(1));
+  assert.equal(flowerCoins(0), 0);
 });
 
 test('wild cards and restocks cost more each time', () => {

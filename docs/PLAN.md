@@ -69,7 +69,8 @@ Streak rewards, booster prices, payouts, draw pile sizes, levels per scene, unlo
 | Streak meter | Same. Each level defines its length and rewards (coins, extra card, wild). |
 | Runner cards | Shift on every move |
 | Carriage | An obstacle removed by collecting 3 tokens |
-| Extra obstacles | Lock and key, common in the genre |
+| Extra obstacles | Lock and key, common in the genre. A magpie that keeps the card under it from being played, and hops on every few moves. |
+| Extra rewards | Flowers that pay coins if their card is cleared before they wilt |
 | Entry cost and multipliers | Same, tuned to be generous |
 | Practice mode | Only for players who cannot pay. A win pays enough to enter a level, so nobody is ever stuck. |
 | Stars, scenes, albums | Same loop, original stories |
@@ -145,7 +146,7 @@ Each is written test first and ends playable.
 2. **Streaks and boosters (done).** Meter and rewards, wild, restock, bonus cards, leftover payout, animations.
 3. **Progress (done).** Coins, entry cost, multipliers, practice mode, stars, saving, the full home-to-result flow.
 4. **Scenes (done).** The first album with 5 scenes, paid for by 30 levels on 10 layouts, tuned with the simulator.
-5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), 16 layouts, sound and music.
+5. **Variety (done).** Runner cards, locks, the token obstacle (a thicket cleared by collecting firefly jars), flowers, a magpie, 20 layouts, sound and music.
 6. **Extras (done).** Daily gift, 48 stickers in eight sets, four albums with 20 scenes, installing to the home screen.
 
 ## 6. Decisions

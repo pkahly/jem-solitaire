@@ -23,6 +23,8 @@ const TIPS = {
   runner: 'Cards with an arrow go up or down one rank with every move.',
   locked: 'Uncover every key to open the padlocks.',
   thicket: 'Uncover every firefly jar to clear the thicket.',
+  flower: 'Clear flowers before they wilt to earn coins.',
+  magpie: 'The magpie blocks a card, then hops to the next open one.',
 };
 
 /** How many tasks are being shown on the scene. */

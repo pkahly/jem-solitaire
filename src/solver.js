@@ -1,6 +1,6 @@
 /** Finds winning plays, so that every deal can be won without wild cards, restocks or streak rewards. */
 import { RANKS } from './deck.js';
-import { bonusSize, createGame, isItem, rankOf, WILD } from './game.js';
+import { bonusSize, createGame, isItem, moveMagpie, rankOf, WILD } from './game.js';
 
 /** Positions to examine before giving up on a deal. */
 const LIMIT = 200_000;
@@ -14,12 +14,12 @@ const MATCHING = [...RANKS, WILD].map((_, a) => RANKS.map((__, b) =>
  * Returns null if there are none, or if none were found within the limit.
  *
  * How far runners have moved follows from the cards played and drawn, so positions can be compared
- * without it.
+ * without it. The same goes for when the magpie hops, but not for where it is.
  *
  * Cards from streaks are not counted on. They join the end of the draw pile in the same order as
  * those from bonus cards, so earning them never spoils the solution.
  */
-export function solve({ level, board, current, stock, spare, covers }) {
+export function solve({ level, board, current, stock, spare, covers, magpie }) {
   const ranks = board.map((card) => card && rankOf(card));
   const runners = level.cards.map(({ runner = 0 }) => runner);
   const items = board.map(isItem);
@@ -34,13 +34,17 @@ export function solve({ level, board, current, stock, spare, covers }) {
   /** The rank of a card after the moves so far. */
   const rankNow = (i) => (ranks[i] + (runners[i] * moves.length) % RANKS.length + RANKS.length) % RANKS.length;
 
+  /** The magpie after a move that leaves the cards in `left`. */
+  const hop = (bird, left) => bird && moveMagpie(bird, level, [...board.keys()].filter((i) => isOpen(left, i)));
+
   /** Searches with a bit in `left` for each card on the board, and `available` cards drawn or left to draw. */
-  function search(left, rank, draws, available) {
+  function search(left, rank, draws, available, bird) {
     if (left === 0) return true;
-    const key = (left * (drawn.length + 1) + draws) * MATCHING.length + rank;
+    const perch = bird ? bird.at : -1;
+    const key = ((left * (drawn.length + 1) + draws) * MATCHING.length + rank) * (board.length + 1) + perch + 1;
     if (failed.has(key) || failed.size >= LIMIT) return false;
     for (let i = 0; i < ranks.length; i++) {
-      if (items[i] || !isOpen(left, i)) continue;
+      if (items[i] || i === perch || !isOpen(left, i)) continue;
       const played = rankNow(i);
       if (!MATCHING[rank][played]) continue;
       let next = left & ~(1 << i);
@@ -51,12 +55,12 @@ export function solve({ level, board, current, stock, spare, covers }) {
         total += bonuses[item];
       }
       moves.push(i);
-      if (search(next, played, draws, total)) return true;
+      if (search(next, played, draws, total, hop(bird, next))) return true;
       moves.pop();
     }
     if (draws < available) {
       moves.push(null);
-      if (search(left, drawn[draws], draws + 1, available)) return true;
+      if (search(left, drawn[draws], draws + 1, available, hop(bird, left))) return true;
       moves.pop();
     }
     failed.add(key);
@@ -64,7 +68,7 @@ export function solve({ level, board, current, stock, spare, covers }) {
   }
 
   const left = board.reduce((mask, card, i) => (card ? mask | (1 << i) : mask), 0);
-  return search(left, current === WILD ? WILD_RANK : rankOf(current), 0, stock.length) ? moves : null;
+  return search(left, current === WILD ? WILD_RANK : rankOf(current), 0, stock.length, magpie) ? moves : null;
 }
 
 /** Deals a level until the game can be won. Takes the other options of `createGame`. */
